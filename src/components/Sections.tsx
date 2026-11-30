@@ -6,10 +6,12 @@ export function PageHero({
   title,
   lead,
   children,
+  afterTitle,
 }: {
   title: ReactNode;
   lead?: string;
   children?: ReactNode;
+  afterTitle?: ReactNode;
 }) {
   return (
     <section className="page-hero">
@@ -17,6 +19,7 @@ export function PageHero({
         <div className="page-hero__text">
           {children}
           <h1 className="page-hero__title">{title}</h1>
+          {afterTitle}
           {lead ? <p className="page-hero__lead">{lead}</p> : null}
         </div>
       </div>

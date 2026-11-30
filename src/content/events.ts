@@ -12,6 +12,7 @@ export type EventTypeInfo = {
   label: Localized;
   singular: Localized;
   description: Localized;
+  menuSummary: Localized;
 };
 
 export const eventTypes: EventTypeInfo[] = [
@@ -24,6 +25,10 @@ export const eventTypes: EventTypeInfo[] = [
       en: "Public discussions and roundtables where scholars, practitioners, and communities meet to talk through difficult questions.",
       id: "Diskusi publik dan meja bundar tempat akademisi, praktisi, dan komunitas bertemu untuk membahas pertanyaan-pertanyaan sulit.",
     },
+    menuSummary: {
+      en: "Public discussions and roundtables on difficult questions.",
+      id: "Diskusi publik dan meja bundar untuk membahas isu penting.",
+    },
   },
   {
     type: "academy",
@@ -34,6 +39,10 @@ export const eventTypes: EventTypeInfo[] = [
       en: "Nomina Academy: short courses and training for young people, educators, and activists.",
       id: "Nomina Academy: kursus singkat dan pelatihan bagi anak muda, pendidik, dan pegiat.",
     },
+    menuSummary: {
+      en: "Short courses and training for young people and educators.",
+      id: "Kursus singkat dan pelatihan bagi anak muda, pendidik, dan pegiat.",
+    },
   },
   {
     type: "field-visit",
@@ -43,6 +52,10 @@ export const eventTypes: EventTypeInfo[] = [
     description: {
       en: "Field visits that connect research with community experience and create space for collaborative public inquiry.",
       id: "Kunjungan lapangan yang menghubungkan riset dengan pengalaman komunitas serta membuka ruang kajian publik secara kolaboratif.",
+    },
+    menuSummary: {
+      en: "Community visits connecting research with lived experience.",
+      id: "Kunjungan yang menghubungkan riset dan pengalaman komunitas.",
     },
   },
 ];

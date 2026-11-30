@@ -8,23 +8,13 @@ import { Photo } from "./Photo";
 type Props = {
   items: Publication[];
   locale: Locale;
-  layout?: "grid" | "news";
 };
 
 /** Publication listing cards with the same overlay content as the home carousel. */
-export function PublicationsFeature({ items, locale, layout = "grid" }: Props) {
-  const gridClasses = [
-    "publication-listing-grid",
-    layout === "news" ? "publication-listing-grid--news" : "",
-    layout === "news" && items.length === 1 ? "publication-listing-grid--news-single" : "",
-    layout === "news" && items.length === 2 ? "publication-listing-grid--news-pair" : "",
-    layout === "news" && items.length === 3 ? "publication-listing-grid--news-trio" : "",
-    layout === "news" && items.length === 4 ? "publication-listing-grid--news-four" : "",
-  ].filter(Boolean).join(" ");
-
+export function PublicationsFeature({ items, locale }: Props) {
   return (
-    <div className={gridClasses}>
-      {items.map((publication, index) => {
+    <div className="publication-listing-grid">
+      {items.map((publication) => {
         const type = publicationTypeInfo(publication.type);
         const photo = themePhoto[publication.theme];
         const href =
@@ -41,7 +31,7 @@ export function PublicationsFeature({ items, locale, layout = "grid" }: Props) {
 
         return (
           <article
-            className={`publication-card publication-listing-card${layout === "news" && index === 0 ? " publication-listing-card--featured" : ""}`}
+            className="publication-card publication-listing-card"
             key={publication.id}
           >
             <div className="publication-card__media">
@@ -63,9 +53,6 @@ export function PublicationsFeature({ items, locale, layout = "grid" }: Props) {
                   <h2 className="publication-card__title">
                     <Link href={href}>{title}</Link>
                   </h2>
-                  {publication.excerpt ? (
-                    <p className="publication-card__excerpt">{publication.excerpt[locale]}</p>
-                  ) : null}
                   {publication.author ? (
                     <div className="publication-card__author">
                       <div className="publication-card__author-photo" aria-hidden="true">

@@ -76,7 +76,10 @@ export function AccountLinks({
           <button type="button" className="drawer__account-cta" onClick={signOut}>{labels.signOut}</button>
         </>
       ) : (
-        <Link href={`/${locale}/auth/login`} className="drawer__account-cta">{labels.signIn}</Link>
+        <>
+          <Link href={`/${locale}/auth/login`} className="drawer__account-cta">{labels.signIn}</Link>
+          <Link href={`/${locale}/auth/register`} className="drawer__account-register">{labels.register}</Link>
+        </>
       )}
     </div>
   );

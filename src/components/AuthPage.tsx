@@ -31,17 +31,21 @@ export function AuthPage({
 
   return (
     <section className="auth-screen">
-      <Photo
-        className="auth-screen__image"
-        src={heroPhoto.src}
-        alt=""
-        priority
-      />
-      <div className="auth-screen__overlay" aria-hidden="true" />
+      {isRegister ? (
+        <>
+          <Photo
+            className="auth-screen__image"
+            src={heroPhoto.src}
+            alt=""
+            priority
+          />
+          <div className="auth-screen__overlay" aria-hidden="true" />
+        </>
+      ) : null}
       <div className="auth-screen__inner">
         <div className="auth-screen__layout">
           <div className="auth-screen__intro">
-            <p className="auth-screen__tagline" lang="en">{tagline}</p>
+            <p className="auth-screen__tagline" lang={isRegister ? "en" : locale}>{tagline}</p>
             <p className="auth-screen__copy">{introduction}</p>
           </div>
           <section className="auth-panel" aria-labelledby="auth-heading">

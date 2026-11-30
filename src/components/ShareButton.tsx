@@ -5,6 +5,7 @@ import { ShareIcon } from "./Icons";
 
 type Props = {
   title: string;
+  description?: string;
   label: string;
   copiedLabel: string;
   errorLabel: string;
@@ -15,6 +16,7 @@ type Props = {
 
 export function ShareButton({
   title,
+  description,
   label,
   copiedLabel,
   errorLabel,
@@ -26,10 +28,17 @@ export function ShareButton({
 
   async function shareContent() {
     setStatus("");
+    const url = window.location.href;
+    const shareText = description?.trim();
+    const shareData: ShareData = {
+      title,
+      ...(shareText ? { text: shareText } : {}),
+      url,
+    };
 
     try {
       if (typeof navigator.share === "function") {
-        await navigator.share({ title, url: window.location.href });
+        await navigator.share(shareData);
         return;
       }
 
@@ -38,7 +47,7 @@ export function ShareButton({
         return;
       }
 
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText([title, shareText, url].filter(Boolean).join("\n\n"));
       setStatus(copiedLabel);
     } catch (error) {
       if (typeof DOMException !== "undefined" && error instanceof DOMException && error.name === "AbortError") {

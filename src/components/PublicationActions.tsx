@@ -6,9 +6,11 @@ import { ListenToPublicationButton } from "./ListenToPublicationButton";
 import { ShareButton } from "./ShareButton";
 
 type Props = {
+  entityType: "publication" | "event";
   slug: string;
   title: string;
   content: string;
+  shareDescription?: string;
   locale: "en" | "id";
   labels: {
     likeButton: string;
@@ -24,15 +26,16 @@ type Props = {
     pause: string;
     resume: string;
     audioUnavailable: string;
-    sharePublication: string;
-    sharePublicationCopied: string;
-    sharePublicationError: string;
+    share: string;
+    shareShort?: string;
+    shareCopied: string;
+    shareError: string;
   };
 };
 
 const voterStorageKey = "nomina:publication-like-voter";
 
-export function PublicationActions({ slug, title, content, locale, labels }: Props) {
+export function EditorialContentActions({ entityType, slug, title, content, shareDescription, locale, labels }: Props) {
   const [voterId, setVoterId] = useState("");
   const [likeCount, setLikeCount] = useState(0);
   const [liked, setLiked] = useState(false);
@@ -46,7 +49,7 @@ export function PublicationActions({ slug, title, content, locale, labels }: Pro
   useEffect(() => {
     let active = true;
 
-    async function loadPublicationMetrics() {
+    async function loadMetrics() {
       try {
         let id = window.localStorage.getItem(voterStorageKey);
         if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
@@ -56,10 +59,15 @@ export function PublicationActions({ slug, title, content, locale, labels }: Pro
 
         if (active) setVoterId(id);
         const client = createClient();
-        const [likesResult, viewsResult] = await Promise.all([
-          client.rpc("get_publication_like_state", { p_slug: slug, p_voter_id: id }),
-          client.rpc("register_publication_view", { p_slug: slug, p_viewer_id: id }),
-        ]);
+        const [likesResult, viewsResult] = entityType === "event"
+          ? await Promise.all([
+              client.rpc("get_event_like_state", { p_slug: slug, p_voter_id: id }),
+              client.rpc("register_event_view", { p_slug: slug, p_viewer_id: id }),
+            ])
+          : await Promise.all([
+              client.rpc("get_publication_like_state", { p_slug: slug, p_voter_id: id }),
+              client.rpc("register_publication_view", { p_slug: slug, p_viewer_id: id }),
+            ]);
 
         if (active) {
           const likeState = likesResult.data?.[0];
@@ -88,11 +96,11 @@ export function PublicationActions({ slug, title, content, locale, labels }: Pro
       }
     }
 
-    void loadPublicationMetrics();
+    void loadMetrics();
     return () => {
       active = false;
     };
-  }, [labels.likeError, labels.viewError, slug]);
+  }, [entityType, labels.likeError, labels.viewError, slug]);
 
   async function toggleLike() {
     if (!voterId || pending) return;
@@ -100,13 +108,13 @@ export function PublicationActions({ slug, title, content, locale, labels }: Pro
     setLikeStatus("");
 
     try {
-      const { data, error } = await createClient().rpc("toggle_publication_like", {
-        p_slug: slug,
-        p_voter_id: voterId,
-      });
+      const client = createClient();
+      const { data, error } = entityType === "event"
+        ? await client.rpc("toggle_event_like", { p_slug: slug, p_voter_id: voterId })
+        : await client.rpc("toggle_publication_like", { p_slug: slug, p_voter_id: voterId });
       if (error) throw error;
       const state = data[0];
-      if (!state) throw new Error("Publication like state was not returned.");
+      if (!state) throw new Error("Like state was not returned.");
 
       setLikeCount(Number(state.like_count));
       setLiked(state.liked);
@@ -119,20 +127,23 @@ export function PublicationActions({ slug, title, content, locale, labels }: Pro
 
   const formattedCount = new Intl.NumberFormat(locale).format(likeCount);
   const formattedViewCount = viewCount === null ? "—" : new Intl.NumberFormat(locale).format(viewCount);
+  const listenButton = (
+    <ListenToPublicationButton
+      title={title}
+      content={content}
+      locale={locale}
+      labels={{
+        listen: labels.listen,
+        pause: labels.pause,
+        resume: labels.resume,
+        unavailable: labels.audioUnavailable,
+      }}
+    />
+  );
 
   return (
-    <div className="editorial-publication__actions">
-      <ListenToPublicationButton
-        title={title}
-        content={content}
-        locale={locale}
-        labels={{
-          listen: labels.listen,
-          pause: labels.pause,
-          resume: labels.resume,
-          unavailable: labels.audioUnavailable,
-        }}
-      />
+    <div className={`editorial-publication__actions${entityType === "event" ? " editorial-event__actions-toolbar" : ""}`}>
+      {entityType === "event" ? null : listenButton}
       <div className="editorial-publication__social-actions">
         <span
           className="editorial-publication__views"
@@ -177,15 +188,19 @@ export function PublicationActions({ slug, title, content, locale, labels }: Pro
             {formattedCount}
           </span>
         </button>
-        <ShareButton
-          title={title}
-          label={labels.sharePublication}
-          copiedLabel={labels.sharePublicationCopied}
-          errorLabel={labels.sharePublicationError}
-          buttonClassName="editorial-publication__action editorial-publication__share"
-          statusClassName="editorial-publication__action-status"
-          visibleLabel={labels.sharePublication}
-        />
+        {entityType === "event" ? listenButton : null}
+        {entityType === "publication" ? (
+          <ShareButton
+            title={title}
+            description={shareDescription}
+            label={labels.share}
+            copiedLabel={labels.shareCopied}
+            errorLabel={labels.shareError}
+            buttonClassName="editorial-publication__action editorial-publication__share"
+            statusClassName="editorial-publication__action-status"
+            visibleLabel={labels.shareShort ?? labels.share}
+          />
+        ) : null}
       </div>
       {likeStatus ? <span className="sr-only" role="status">{likeStatus}</span> : null}
       {viewStatus ? <span className="sr-only" role="status">{viewStatus}</span> : null}

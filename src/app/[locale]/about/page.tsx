@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { directors } from "@/content/directors";
+import { staff } from "@/content/staff";
 import { Photo } from "@/components/Photo";
-import { PageHero, SectionHead } from "@/components/Sections";
+import { PageHero } from "@/components/Sections";
+import { AboutProfilesCarousel } from "@/components/AboutProfilesCarousel";
 
 type Params = Promise<{ locale: string }>;
 
@@ -23,6 +26,14 @@ export default async function AboutPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
   const a = dict.about;
+  const directorProfiles = directors.map(({ name, role }) => ({
+    name,
+    title: role[locale],
+  }));
+  const staffProfiles = staff.map(({ name, role }) => ({
+    name,
+    title: role[locale],
+  }));
 
   return (
     <div className="about-page">
@@ -59,43 +70,45 @@ export default async function AboutPage({ params }: { params: Params }) {
           </div>
           <div className="about-purpose__mission">
             <h2 className="about-eyebrow">{a.missionHeading}</h2>
-            <ol>
-              {a.mission.map((item, index) => (
+            <ul>
+              {a.mission.map((item) => (
                 <li key={item.title}>
-                  <span className="about-purpose__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                   <div>
                     <h3>{item.title}</h3>
                     <p>{item.body}</p>
                   </div>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
         </div>
       </section>
 
-      <section className="section about-researchers" aria-labelledby="researchers-title">
+      <section className="section about-researchers" aria-labelledby="directors-title">
         <div className="container">
-          <SectionHead
-            title={a.researchersHeading}
-            id="researchers-title"
+          <AboutProfilesCarousel
+            id="directors"
+            heading={a.directorsHeading}
+            headingId="directors-title"
+            label={a.directorsHeading}
+            previousLabel={a.carouselPrevious}
+            nextLabel={a.carouselNext}
+            profiles={directorProfiles}
           />
-          <ul className="about-researchers__grid" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, index) => (
-              <li className="about-profile__slot" key={index} />
-            ))}
-          </ul>
         </div>
       </section>
 
       <section className="section about-staff" aria-labelledby="staff-title">
         <div className="container">
-          <SectionHead title={a.staffHeading} id="staff-title" />
-          <ul className="about-staff__grid" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, index) => (
-              <li className="about-profile__slot" key={index} />
-            ))}
-          </ul>
+          <AboutProfilesCarousel
+            id="staff"
+            heading={a.staffHeading}
+            headingId="staff-title"
+            label={a.staffHeading}
+            previousLabel={a.carouselPrevious}
+            nextLabel={a.carouselNext}
+            profiles={staffProfiles}
+          />
         </div>
       </section>
     </div>

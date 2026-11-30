@@ -52,6 +52,7 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
   const [query, setQuery] = useState("");
 
   const langRef = useRef<HTMLDivElement>(null);
+  const mobileLangRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openedByHover = useRef(false);
@@ -90,7 +91,10 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
   useEffect(() => {
     if (!langOpen) return;
     const onDown = (e: PointerEvent) => {
-      if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
+      const target = e.target as Node;
+      if (!langRef.current?.contains(target) && !mobileLangRef.current?.contains(target)) {
+        setLangOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
@@ -303,6 +307,38 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
               >
                 <SearchIcon />
               </button>
+              <div className="lang-menu lang-menu--mobile" ref={mobileLangRef}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`${nav.language}: ${languageNames[locale]}`}
+                  aria-expanded={langOpen}
+                  aria-controls="mobile-lang-list"
+                  onClick={() => {
+                    setPanel("none");
+                    setLangOpen((value) => !value);
+                  }}
+                >
+                  <GlobeIcon />
+                </button>
+                <ul id="mobile-lang-list" className="lang-menu__list" hidden={!langOpen}>
+                  {locales.map((l) => (
+                    <li key={l}>
+                      <Link
+                        href={`/${l}${rest}`}
+                        hrefLang={l}
+                        lang={l}
+                        aria-current={l === locale ? "true" : undefined}
+                        onClick={() => setLangOpen(false)}
+                      >
+                        <span className="lang-menu__code">{l.toUpperCase()}</span>
+                        <span className="lang-menu__name">{languageNames[l]}</span>
+                        {l === locale ? <CheckIcon className="lang-menu__check" /> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <button
                 type="button"
                 className="icon-btn"
@@ -332,7 +368,6 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
                   <p className="mega__intro">{group.intro}</p>
                   <Link href={group.href} className="mega__all" onClick={closeAll}>
                     {group.allLabel}
-                    <ArrowIcon />
                   </Link>
                 </div>
                 <ul className="mega__list">
@@ -444,7 +479,10 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
                       {group.items.map((it) => (
                         <li key={it.href}>
                           <Link href={it.href} aria-current={isActive(it.href) ? "page" : undefined}>
-                            <span className="drawer__sub-title">{it.title}</span>
+                            <span className="drawer__sub-copy">
+                              <span className="drawer__sub-title">{it.title}</span>
+                              <span className="drawer__sub-summary">{it.mobileSummary}</span>
+                            </span>
                             <ArrowIcon className="drawer__arrow" />
                           </Link>
                         </li>
@@ -452,7 +490,6 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
                       <li>
                         <Link href={group.href} className="drawer__all">
                           {group.allLabel}
-                          <ArrowIcon />
                         </Link>
                       </li>
                     </ul>
@@ -462,23 +499,6 @@ export function Header({ locale, nav, menus, searchIndex }: HeaderProps) {
             </ul>
 
             <AccountLinks locale={locale} labels={nav} variant="mobile" />
-
-            <div className="drawer__lang">
-              <p className="drawer__lang-label">
-                <GlobeIcon />
-                {nav.language}
-              </p>
-              <ul>
-                {locales.map((l) => (
-                  <li key={l}>
-                    <Link href={`/${l}${rest}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined}>
-                      {languageNames[l]}
-                      {l === locale ? <CheckIcon /> : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
 
             <ul className="social social--drawer" aria-label="Nomina social media">
               {site.social.map((sm) => (

@@ -2,9 +2,11 @@ import { ShareButton } from "./ShareButton";
 
 type Props = {
   title: string;
+  description?: string;
   label: string;
   copiedLabel: string;
   errorLabel: string;
+  visibleLabel?: string;
 };
 
 export function ShareEventButton(props: Props) {

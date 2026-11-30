@@ -121,6 +121,18 @@ type PublicationView = {
   viewed_at: string;
 };
 
+type EventLike = {
+  event_id: string;
+  voter_id: string;
+  created_at: string;
+};
+
+type EventView = {
+  event_id: string;
+  viewer_id: string;
+  viewed_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -166,6 +178,20 @@ export type Database = {
         Update: Partial<Pick<PublicationView, "viewed_at">>;
         Relationships: [];
       };
+      event_likes: {
+        Row: EventLike;
+        Insert: Pick<EventLike, "event_id" | "voter_id"> &
+          Partial<Pick<EventLike, "created_at">>;
+        Update: Partial<Pick<EventLike, "created_at">>;
+        Relationships: [];
+      };
+      event_views: {
+        Row: EventView;
+        Insert: Pick<EventView, "event_id" | "viewer_id"> &
+          Partial<Pick<EventView, "viewed_at">>;
+        Update: Partial<Pick<EventView, "viewed_at">>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -188,6 +214,18 @@ export type Database = {
         Returns: Array<{ like_count: number; liked: boolean }>;
       };
       register_publication_view: {
+        Args: { p_slug: string; p_viewer_id: string };
+        Returns: Array<{ view_count: number }>;
+      };
+      get_event_like_state: {
+        Args: { p_slug: string; p_voter_id: string };
+        Returns: Array<{ like_count: number; liked: boolean }>;
+      };
+      toggle_event_like: {
+        Args: { p_slug: string; p_voter_id: string };
+        Returns: Array<{ like_count: number; liked: boolean }>;
+      };
+      register_event_view: {
         Args: { p_slug: string; p_viewer_id: string };
         Returns: Array<{ view_count: number }>;
       };

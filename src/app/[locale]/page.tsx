@@ -14,7 +14,6 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { heroSlides, photoUrl } from "@/content/photos";
 import { ThemeExplorer } from "@/components/ThemeExplorer";
 import { PublicationsCarousel } from "@/components/PublicationsCarousel";
-import { ArrowIcon } from "@/components/Icons";
 import { EventsCarousel } from "@/components/EventsCarousel";
 import { SectionHead } from "@/components/Sections";
 import { WelcomePopup } from "@/components/WelcomePopup";
@@ -101,12 +100,16 @@ export default async function HomePage({ params }: { params: Params }) {
       {/* All events */}
       {eventCards.length > 0 ? (
         <section className="section" aria-labelledby="events-title">
-          <div className="container">
+          <div className="container home-carousel-section">
             <div className="events-section-head">
               <h2 className="h2" id="events-title">{dict.events.heading}</h2>
-              <Link href={`/${locale}/events`} className="publications-section-head__all">
-                {dict.events.viewAll}
-                <ArrowIcon />
+              <Link
+                href={`/${locale}/events`}
+                className="publications-section-head__all"
+                aria-label={dict.events.viewAll}
+              >
+                <span className="publications-section-head__all-full">{dict.events.viewAll}</span>
+                <span className="publications-section-head__all-short">{dict.events.all}</span>
               </Link>
             </div>
             <EventsCarousel items={eventCards} locale={locale} labels={dict.events} />
@@ -131,7 +134,7 @@ export default async function HomePage({ params }: { params: Params }) {
         className="section section--publications"
         aria-labelledby="publications-title"
       >
-        <div className="container">
+        <div className="container home-carousel-section">
           <div className="publications-section-head">
             <h2 className="h2" id="publications-title">{dict.publications.heading}</h2>
             <Link
@@ -141,7 +144,6 @@ export default async function HomePage({ params }: { params: Params }) {
             >
               <span className="publications-section-head__all-full">{dict.publications.viewAll}</span>
               <span className="publications-section-head__all-short">{dict.publications.all}</span>
-              <ArrowIcon />
             </Link>
           </div>
           <PublicationsCarousel

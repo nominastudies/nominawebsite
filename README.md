@@ -43,7 +43,7 @@ Paling mudah dipublikasikan lewat Vercel: hubungkan repositori, tanpa pengaturan
 
 Login, pendaftaran, dan pengajuan tulisan menggunakan Supabase Auth dan Postgres. Buat proyek Supabase, lalu:
 
-1. Jalankan migrasi secara berurutan lewat Supabase SQL Editor:
+1. Deployment website ke Vercel tidak menjalankan migrasi database. Jalankan semua file SQL berikut secara berurutan lewat Supabase SQL Editor:
    - `supabase/migrations/20261129000100_editorial_portal.sql` — autentikasi, profil, dan pengajuan.
    - `supabase/migrations/20261129000200_backfill_existing_profiles.sql` — profil untuk akun yang sudah ada (aman dijalankan ulang).
    - `supabase/migrations/20261129000300_editorial_content.sql` — tulisan dan kegiatan editorial, validasi basis data, serta kebijakan akses.
@@ -52,6 +52,16 @@ Login, pendaftaran, dan pengajuan tulisan menggunakan Supabase Auth dan Postgres
    - `supabase/migrations/20261129000600_writer_profiles.sql` — profil penulis, penyimpanan foto privat, serta pembatasan agar user hanya dapat mengubah data profilnya (bukan role akses atau email login).
    - `supabase/migrations/20261129000700_submission_editorial_workflow.sql` — bahasa naskah dan tautan pengajuan ke draf publikasi editorial.
    - `supabase/migrations/20261129000800_single_language_publications.sql` — konten publikasi dalam satu bahasa asli dan penyimpanan foto sampul publik.
+   - `supabase/migrations/20261129000900_publication_author_profiles.sql` — profil penulis publikasi dan akses data penulis.
+   - `supabase/migrations/20261129001000_publication_type_expansion.sql` — jenis pengajuan working paper dan buku/monograf.
+   - `supabase/migrations/20261129001100_field_visit_events.sql` — kategori kegiatan kunjungan lapangan.
+   - `supabase/migrations/20261129001200_submission_author_revisions.sql` — izin revisi pengajuan tertentu oleh penulis.
+   - `supabase/migrations/20261129001300_writer_submission_requirements.sql` — persyaratan dan kebijakan pengajuan tulisan.
+   - `supabase/migrations/20261129001500_public_published_author_profile_photos.sql` — akses foto profil penulis untuk publikasi yang sudah terbit.
+   - `supabase/migrations/20261130000100_publication_publish_time.sql` — waktu terbit publikasi.
+   - `supabase/migrations/20261130000200_publication_likes.sql` — tabel dan kebijakan akses untuk suka publikasi.
+   - `supabase/migrations/20261130000300_publication_views.sql` — tabel dan kebijakan akses untuk jumlah tayangan publikasi.
+   - `supabase/migrations/20261130000400_event_likes_and_views.sql` — tabel dan fungsi untuk suka serta jumlah tayangan kegiatan.
 2. Salin `.env.example` menjadi `.env.local`, lalu isi URL proyek dan anon/publishable key dari Supabase. Jangan pernah menaruh service-role key di variabel `NEXT_PUBLIC_*`.
 3. Di Supabase Authentication, atur Site URL ke alamat situs dan tambahkan callback `http://localhost:3000/en/auth/callback`, `http://localhost:3000/id/auth/callback`, serta callback domain produksi.
 4. Daftarkan akun admin dengan email yang ditentukan dan konfirmasi alamat emailnya. Setelah profil dibuat, promosikan akun tersebut lewat SQL Editor:

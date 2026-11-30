@@ -58,7 +58,6 @@ export async function PublicationsListing({ locale, type }: { locale: Locale; ty
               <PublicationsFeature
                 items={items}
                 locale={locale}
-                layout={type ? "grid" : "news"}
               />
             </>
           ) : (
@@ -88,7 +87,7 @@ export async function EventsListing({ locale, type }: { locale: Locale; type?: E
         title={type ? type.label[locale] : d.events.pageTitle}
         lead={type ? type.description[locale] : d.events.pageLead}
       />
-      <section className="section">
+      <section className="section section--event-listing">
         <div className="container">
           <Tabs tabs={tabs} current={type ? `${base}/${type.slug}` : base} label={d.events.tabsLabel} />
           <h2 className="list-heading">{d.events.upcoming}</h2>

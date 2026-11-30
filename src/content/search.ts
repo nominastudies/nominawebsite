@@ -18,6 +18,7 @@ export type SearchItem = {
 export type MenuItem = {
   title: string;
   summary: string;
+  mobileSummary: string;
   href: string;
 };
 
@@ -43,6 +44,7 @@ export function getMenus(locale: Locale): MenuGroup[] {
       items: themes.map((t) => ({
         title: t.title[locale],
         summary: t.teaser[locale],
+        mobileSummary: t.teaser[locale],
         href: `/${locale}/themes/${t.slug}`,
       })),
     },
@@ -55,6 +57,7 @@ export function getMenus(locale: Locale): MenuGroup[] {
       items: eventTypes.map((t) => ({
         title: t.label[locale],
         summary: t.description[locale],
+        mobileSummary: t.menuSummary[locale],
         href: `/${locale}/events/${t.slug}`,
       })),
     },
@@ -67,6 +70,7 @@ export function getMenus(locale: Locale): MenuGroup[] {
       items: publicationTypes.map((t) => ({
         title: t.label[locale],
         summary: t.description[locale],
+        mobileSummary: t.menuSummary[locale],
         href: `/${locale}/publications/${t.slug}`,
       })),
     },

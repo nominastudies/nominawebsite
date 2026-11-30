@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Photo } from "@/components/Photo";
-import { PublicationActions } from "@/components/PublicationActions";
+import { EditorialContentActions } from "@/components/PublicationActions";
 import { getPublicationType } from "@/content/publications";
 import { photoUrl, themePhoto } from "@/content/photos";
 import { formatDate, isLocale } from "@/i18n/config";
 import { getEditorialLabels } from "@/i18n/editorial-content";
+import { createEditorialShareSummary } from "@/lib/editorial-share";
 import { getEditorialPublication, getEditorialPublications } from "@/lib/editorial-content";
 
 type Params = Promise<{ locale: string; type: string; slug: string }>;
@@ -17,15 +18,32 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const row = await getEditorialPublication(slug);
   if (!row || row.type !== getPublicationType(type)?.type) return {};
   const locale = localeParam;
+  const title = row.seoTitle?.[locale] ?? row.title[locale];
+  const description = row.seoDescription?.[locale] ?? row.excerpt?.[locale];
+  const previewDescription = createEditorialShareSummary(row.excerpt?.[locale] ?? description ?? "");
+  const photo = themePhoto[row.theme];
+  const image = row.image ?? photoUrl(photo, 1600);
   return {
-    title: row.seoTitle?.[locale] ?? row.title[locale],
-    description: row.seoDescription?.[locale] ?? row.excerpt?.[locale],
+    title,
+    description,
     alternates: {
       canonical: `/${locale}/publications/${type}/${slug}`,
       languages: {
         en: `/en/publications/${type}/${slug}`,
         id: `/id/publications/${type}/${slug}`,
       },
+    },
+    openGraph: {
+      type: "article",
+      title,
+      description: previewDescription,
+      images: [{ url: image, alt: row.title[locale] }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: previewDescription,
+      images: [image],
     },
   };
 }
@@ -64,13 +82,9 @@ export default async function PublicationDetailPage({ params }: { params: Params
     .toUpperCase();
 
   return (
-    <article className="editorial-detail">
+    <article className="editorial-detail editorial-detail--publication">
       <header className="editorial-detail__header">
         <div className="container editorial-detail__header-inner">
-          <Link className="editorial-detail__back" href={`/${locale}/publications/${info.slug}`}>
-            <span aria-hidden="true">←</span>
-            {labels.publicationBack}
-          </Link>
           <div className="editorial-detail__kicker">
             <span>{info.singular[locale]}</span>
           </div>
@@ -119,10 +133,12 @@ export default async function PublicationDetailPage({ params }: { params: Params
         <figure className="editorial-detail__figure">
           <Photo className="editorial-detail__image" src={image} alt={title} position={row.image ? undefined : photo.position} />
         </figure>
-        <PublicationActions
+        <EditorialContentActions
+          entityType="publication"
           slug={row.slug ?? slug}
           title={title}
           content={bodyHtml ?? body}
+          shareDescription={createEditorialShareSummary(excerpt ?? body)}
           locale={locale}
           labels={{
             likeButton: labels.likeButton,
@@ -138,9 +154,10 @@ export default async function PublicationDetailPage({ params }: { params: Params
             pause: labels.pauseReading,
             resume: labels.resumeReading,
             audioUnavailable: labels.audioUnavailable,
-            sharePublication: labels.sharePublication,
-            sharePublicationCopied: labels.sharePublicationCopied,
-            sharePublicationError: labels.sharePublicationError,
+            share: labels.sharePublication,
+            shareShort: labels.shareButton,
+            shareCopied: labels.sharePublicationCopied,
+            shareError: labels.sharePublicationError,
           }}
         />
         {bodyHtml ? (

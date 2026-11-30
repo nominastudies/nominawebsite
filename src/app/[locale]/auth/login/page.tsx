@@ -28,8 +28,8 @@ export default async function LoginPage({
       nextPath={nextPath}
       auth={dict.auth}
       portal={dict.portal}
-      tagline={dict.hero.tagline}
-      introduction={dict.hero.lead}
+      tagline={dict.auth.loginPromoTitle}
+      introduction={dict.auth.loginPromoCopy}
       homeLabel={dict.nav.home}
     />
   );

@@ -5,7 +5,6 @@ import { eventTypeInfo, type NominaEvent } from "@/content/events";
 import { getThemeByNumber } from "@/content/themes";
 import { photoUrl, photos } from "@/content/photos";
 import { Photo } from "@/components/Photo";
-import { eventDateParts } from "./eventFormat";
 
 type Props = {
   items: NominaEvent[];
@@ -15,7 +14,7 @@ type Props = {
   past?: boolean;
 };
 
-/** Events with a calendar-style date block. */
+/** Event rows with titles and summaries beside their image. */
 export function EventRows({ items, locale, labels, past = false }: Props) {
   return (
     <ul className={`event-list${past ? " event-list--past" : ""}`}>
@@ -24,18 +23,11 @@ export function EventRows({ items, locale, labels, past = false }: Props) {
         const type = eventTypeInfo(e.type);
         const photo = photos[e.type];
         const image = e.image ?? photoUrl(photo, 720);
-        const { day, month, year } = eventDateParts(e.date, locale);
         const detailHref = `/${locale}/events/${type.slug}/${e.slug ?? e.id}`;
         const actionHref = past && e.slug ? e.recordingUrl : e.href;
         const hasSideAction = e.status === "cancelled" || Boolean(actionHref);
         return (
           <li key={e.id} id={e.id} className={`event${hasSideAction ? " event--has-action" : ""}`}>
-            <p className="event__date" aria-hidden="true">
-              <span className="event__day">{day}</span>
-              <span className="event__month">
-                {month} {year}
-              </span>
-            </p>
             <Link className="event__image-link" href={detailHref} aria-label={e.title[locale]}>
               <Photo
                 className="event__photo"

@@ -19,6 +19,7 @@ export type PublicationTypeInfo = {
   /** Singular label, used on each item */
   singular: Localized;
   description: Localized;
+  menuSummary: Localized;
 };
 
 export const publicationTypes: PublicationTypeInfo[] = [
@@ -31,6 +32,10 @@ export const publicationTypes: PublicationTypeInfo[] = [
       en: "Sharp, timely commentaries by our researchers and partners intervening in urgent public debates, unpacking contemporary social shifts, and offering critical perspectives beyond mainstream headlines.",
       id: "Ulasan tajam dan tepat waktu dari peneliti serta mitra kami yang turut campur dalam perdebatan publik mendesak, mengurai perubahan sosial kontemporer, dan menawarkan perspektif kritis di luar tajuk arus utama.",
     },
+    menuSummary: {
+      en: "Timely commentary and critical perspectives on public debates.",
+      id: "Ulasan aktual dan perspektif kritis dalam perdebatan publik.",
+    },
   },
   {
     type: "article",
@@ -40,6 +45,10 @@ export const publicationTypes: PublicationTypeInfo[] = [
     description: {
       en: "In-depth essays, cultural analyses, and accessible research syntheses written to bridge rigorous academic inquiry with broader public discourse.",
       id: "Esai mendalam, analisis budaya, dan sintesis riset yang mudah diakses untuk menjembatani kajian akademik yang ketat dengan wacana publik yang lebih luas.",
+    },
+    menuSummary: {
+      en: "In-depth essays and accessible research for public discourse.",
+      id: "Esai mendalam dan riset yang mudah diakses untuk wacana publik.",
     },
   },
   {
@@ -51,6 +60,10 @@ export const publicationTypes: PublicationTypeInfo[] = [
       en: "Concise, structured dispatches capturing key takeaways, emerging questions, and immediate insights from our closed-door dialogues, workshops, and field visits.",
       id: "Catatan ringkas dan terstruktur yang merangkum pokok pembahasan, pertanyaan yang muncul, dan wawasan langsung dari dialog tertutup, lokakarya, serta kunjungan lapangan kami.",
     },
+    menuSummary: {
+      en: "Concise insights from dialogues, workshops, and field visits.",
+      id: "Catatan ringkas dari dialog, lokakarya, dan kunjungan lapangan.",
+    },
   },
   {
     type: "policy-brief",
@@ -60,6 +73,10 @@ export const publicationTypes: PublicationTypeInfo[] = [
     description: {
       en: "Evidence-based analyses and actionable recommendations designed to inform policymakers, civil society actors, and public institutions on pressing governance challenges.",
       id: "Analisis berbasis bukti dan rekomendasi yang dapat ditindaklanjuti untuk membantu pembuat kebijakan, masyarakat sipil, dan lembaga publik merespons tantangan tata kelola yang mendesak.",
+    },
+    menuSummary: {
+      en: "Evidence-based analyses and actionable policy recommendations.",
+      id: "Analisis berbasis bukti dan rekomendasi kebijakan yang aplikatif.",
     },
   },
   {
@@ -71,6 +88,10 @@ export const publicationTypes: PublicationTypeInfo[] = [
       en: "Comprehensive empirical studies, methodological explorations, and preliminary findings from our ongoing research programs, open for scholarly feedback and peer dialogue.",
       id: "Kajian empiris yang komprehensif, eksplorasi metodologis, dan temuan awal dari program riset kami yang sedang berjalan, terbuka untuk masukan akademik dan dialog sejawat.",
     },
+    menuSummary: {
+      en: "Ongoing research and preliminary findings for scholarly feedback.",
+      id: "Riset berjalan dan temuan awal untuk masukan akademis.",
+    },
   },
   {
     type: "book-monograph",
@@ -80,6 +101,10 @@ export const publicationTypes: PublicationTypeInfo[] = [
     description: {
       en: "Edited books, thematic collections, and long-form syntheses consolidating multi-year research initiatives and flagship intellectual forums.",
       id: "Buku suntingan, antologi tematik, dan sintesis panjang yang menghimpun inisiatif riset multi-tahun serta forum intelektual unggulan.",
+    },
+    menuSummary: {
+      en: "Edited collections and long-form research syntheses.",
+      id: "Antologi dan sintesis riset mendalam.",
     },
   },
 ];
