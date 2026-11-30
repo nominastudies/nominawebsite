@@ -1,4 +1,4 @@
-create table public.event_likes (
+create table if not exists public.event_likes (
   event_id uuid not null references public.editorial_events (id) on delete cascade,
   voter_id uuid not null,
   created_at timestamptz not null default now(),
@@ -8,7 +8,7 @@ create table public.event_likes (
 alter table public.event_likes enable row level security;
 revoke all on table public.event_likes from public, anon, authenticated;
 
-create function public.get_event_like_state(p_slug text, p_voter_id uuid)
+create or replace function public.get_event_like_state(p_slug text, p_voter_id uuid)
 returns table (like_count bigint, liked boolean)
 language sql
 stable
@@ -23,7 +23,7 @@ as $$
   group by e.id;
 $$;
 
-create function public.toggle_event_like(p_slug text, p_voter_id uuid)
+create or replace function public.toggle_event_like(p_slug text, p_voter_id uuid)
 returns table (like_count bigint, liked boolean)
 language plpgsql
 security definer
@@ -75,7 +75,7 @@ revoke all on function public.toggle_event_like(text, uuid) from public, anon, a
 grant execute on function public.get_event_like_state(text, uuid) to anon, authenticated;
 grant execute on function public.toggle_event_like(text, uuid) to anon, authenticated;
 
-create table public.event_views (
+create table if not exists public.event_views (
   event_id uuid not null references public.editorial_events (id) on delete cascade,
   viewer_id uuid not null,
   viewed_at timestamptz not null default now(),
@@ -85,7 +85,7 @@ create table public.event_views (
 alter table public.event_views enable row level security;
 revoke all on table public.event_views from public, anon, authenticated;
 
-create function public.register_event_view(p_slug text, p_viewer_id uuid)
+create or replace function public.register_event_view(p_slug text, p_viewer_id uuid)
 returns table (view_count bigint)
 language plpgsql
 security definer
