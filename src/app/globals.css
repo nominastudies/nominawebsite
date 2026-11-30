@@ -2337,6 +2337,16 @@ textarea {
   }
 }
 
+@media (min-width: 40.0625rem) {
+  .editorial-detail.editorial-detail--event .page-hero__title {
+    font-size: clamp(2.5rem, 4.5vw, 4rem);
+  }
+
+  .editorial-detail.editorial-detail--event .editorial-publication__actions {
+    margin-top: 0.75rem;
+  }
+}
+
 .page-hero__lead {
   max-width: 62ch;
   margin-top: 1.25rem;
