@@ -1,0 +1,274 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import type { SubmissionStatus, SubmissionType } from "@/lib/supabase/database";
+import { isLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { getEditorialLabels } from "@/i18n/editorial-content";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { WriterProfileForm } from "@/components/WriterProfileForm";
+import { publicationTypeInfo } from "@/content/publications";
+
+type Params = Promise<{ locale: string }>;
+
+const statuses: SubmissionStatus[] = ["pending", "in_review", "accepted", "rejected"];
+
+export default async function DashboardPage({ params }: { params: Params }) {
+  const { locale: localeParam } = await params;
+  if (!isLocale(localeParam)) notFound();
+  const locale = localeParam;
+  const dict = getDictionary(locale);
+
+  if (!isSupabaseConfigured()) redirect(`/${locale}/auth/login`);
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect(`/${locale}/auth/login?next=${encodeURIComponent(`/${locale}/dashboard`)}`);
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role,email,full_name,professional_title,affiliation,contact_email,bio,phone,avatar_path")
+    .eq("id", user.id)
+    .single();
+  if (profileError || !profile) {
+    console.error("Could not load the current user's writer profile.", profileError);
+    return (
+      <section className="workspace">
+        <div className="container workspace__container">
+          <p className="portal-message portal-message--error">
+            {dict.workspace.profileLoadError}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  let avatarUrl = "";
+  let avatarError = false;
+  if (profile.avatar_path) {
+    const { data, error } = await supabase.storage
+      .from("nomina-user-profiles")
+      .createSignedUrl(profile.avatar_path, 3600);
+    if (error) {
+      console.error("Could not create a signed URL for the writer's profile photo.", error);
+      avatarError = true;
+    } else {
+      avatarUrl = data.signedUrl;
+    }
+  }
+
+  const isAdmin = profile.role === "admin";
+  let submissionsQuery = supabase
+    .from("submissions")
+    .select("id,title,type,status,admin_notes,cover_image_path,created_at,updated_at,user_id")
+    .order("updated_at", { ascending: false });
+  if (!isAdmin) submissionsQuery = submissionsQuery.eq("user_id", user.id);
+  const { data: submissions, error: submissionsError } = await submissionsQuery;
+  if (submissionsError) {
+    return (
+      <section className="workspace">
+        <div className="container workspace__container">
+          <p className="portal-message portal-message--error">{dict.portal.loadError}</p>
+        </div>
+      </section>
+    );
+  }
+
+  const items = submissions ?? [];
+  const recentSubmissions = await Promise.all(items.slice(0, 6).map(async (item) => {
+    if (!item.cover_image_path) return { item, imageUrl: "", imageError: false };
+    const { data, error } = await supabase.storage
+      .from("nomina-submission-images")
+      .createSignedUrl(item.cover_image_path, 3600);
+    if (error) {
+      console.error(`Could not create a submission photo preview for ${item.id}.`, error);
+      return { item, imageUrl: "", imageError: true };
+    }
+    return { item, imageUrl: data.signedUrl, imageError: false };
+  }));
+  const acceptedSubmissionIds = items.filter((item) => item.status === "accepted").map((item) => item.id);
+  const publishedBySubmission = new Map<string, { slug: string; type: SubmissionType }>();
+  let publicationLinksError = false;
+  if (acceptedSubmissionIds.length > 0) {
+    const { data: linkedPublications, error: linkedPublicationsError } = await supabase
+      .from("editorial_publications")
+      .select("source_submission_id,slug,type")
+      .eq("status", "published")
+      .in("source_submission_id", acceptedSubmissionIds);
+    if (linkedPublicationsError) {
+      console.error("Could not load published links for accepted submissions.", linkedPublicationsError);
+      publicationLinksError = true;
+    } else {
+      for (const publication of linkedPublications ?? []) {
+        if (publication.source_submission_id) {
+          publishedBySubmission.set(publication.source_submission_id, {
+            slug: publication.slug,
+            type: publication.type,
+          });
+        }
+      }
+    }
+  }
+  const counts = items.reduce<Record<SubmissionStatus, number>>((summary, item) => {
+    summary[item.status] += 1;
+    return summary;
+  }, { pending: 0, in_review: 0, accepted: 0, rejected: 0 });
+  const dateLocale = locale === "id" ? "id-ID" : "en-GB";
+  const labels = dict.workspace;
+  const editorialLabels = getEditorialLabels(locale);
+  const actionHref = isAdmin ? `/${locale}/admin` : `/${locale}/submit`;
+
+  return (
+    <section className="workspace">
+      <div className="container workspace__container">
+        <header className="workspace__welcome">
+          <div>
+            <p className="label">{labels.overline}</p>
+            <h1>{labels.heading}</h1>
+            <p className="workspace__lead">
+              {isAdmin ? labels.adminLead : labels.userLead}
+            </p>
+            <p className="workspace__email">{user.email}</p>
+          </div>
+          {isAdmin ? (
+            <div className="workspace__welcome-actions">
+              <Link className="workspace__action workspace__action--secondary" href={actionHref}>
+                {labels.manageSubmissions}
+              </Link>
+              <Link className="workspace__action" href={`/${locale}/admin/content/events/new`}>
+                {editorialLabels.newEvent}
+              </Link>
+            </div>
+          ) : (
+            <Link className="workspace__action" href={actionHref}>
+              {labels.newSubmission}
+            </Link>
+          )}
+        </header>
+        {isAdmin ? (
+          <nav className="workspace__admin-actions" aria-label={editorialLabels.heading}>
+            <Link href={`/${locale}/admin/content`}>{editorialLabels.heading}</Link>
+            <Link href={`/${locale}/admin/content/publications/new`}>{editorialLabels.newPublication}</Link>
+          </nav>
+        ) : null}
+
+        <WriterProfileForm
+          profile={{
+            full_name: profile.full_name,
+            professional_title: profile.professional_title,
+            affiliation: profile.affiliation,
+            contact_email: profile.contact_email,
+            bio: profile.bio,
+            phone: profile.phone,
+            avatar_path: profile.avatar_path,
+          }}
+          email={user.email ?? profile.email}
+          avatarUrl={avatarUrl}
+          avatarError={avatarError}
+          labels={labels}
+        />
+
+        <div className="workspace__stats" aria-label={labels.summary}>
+          <article className="workspace__stat workspace__stat--total">
+            <span>{labels.total}</span>
+            <strong>{items.length}</strong>
+          </article>
+          {statuses.map((status) => (
+            <article className={`workspace__stat workspace__stat--${status}`} key={status}>
+              <span>{dict.portal[status]}</span>
+              <strong>{counts[status]}</strong>
+            </article>
+          ))}
+        </div>
+
+        <section className="workspace__recent" aria-labelledby="workspace-recent-heading">
+          <div className="workspace__section-head">
+            <div>
+              <h2 id="workspace-recent-heading">{labels.recent}</h2>
+              <p>{labels.recentLead}</p>
+            </div>
+            {isAdmin ? (
+              <Link className="workspace__text-link" href={actionHref}>{labels.manageSubmissions}</Link>
+            ) : (
+              <Link className="workspace__text-link" href={actionHref}>{labels.newSubmission}</Link>
+            )}
+          </div>
+          {publicationLinksError ? (
+            <p className="portal-message portal-message--error" role="alert">{labels.publicationLinkError}</p>
+          ) : null}
+
+          {items.length === 0 ? (
+            <div className="workspace__empty">
+              <h3>{dict.portal.noSubmissions}</h3>
+              <p>{isAdmin ? labels.adminEmpty : labels.userEmpty}</p>
+              <Link className="workspace__action workspace__action--small" href={actionHref}>
+                {isAdmin ? labels.manageSubmissions : labels.newSubmission}
+              </Link>
+            </div>
+          ) : (
+            <ol className="workspace__list">
+              {recentSubmissions.map(({ item, imageUrl, imageError }) => {
+                const publication = publishedBySubmission.get(item.id);
+                const canEdit = !isAdmin && (item.status === "pending" || item.status === "rejected");
+                return (
+                  <li className="workspace__item" key={item.id}>
+                    <div className="workspace__item-image">
+                      {imageUrl ? (
+                        <img src={imageUrl} alt="" loading="lazy" />
+                      ) : (
+                        <span>{dict.portal.noCoverImage}</span>
+                      )}
+                    </div>
+                    <div className="workspace__item-content">
+                      <div className="workspace__item-meta">
+                        <span className="workspace__type">{dict.portal[item.type]}</span>
+                        <span className={`workspace__status workspace__status--${item.status}`}>
+                          {dict.portal[item.status]}
+                        </span>
+                        <time dateTime={item.updated_at}>
+                          {new Intl.DateTimeFormat(dateLocale, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(item.updated_at))}
+                        </time>
+                      </div>
+                      <h3>{item.title}</h3>
+                      {imageError ? (
+                        <p className="workspace__image-error" role="status">{dict.portal.imagePreviewError}</p>
+                      ) : null}
+                      {isAdmin && item.admin_notes ? (
+                        <p className="workspace__note">
+                          <strong>{dict.portal.editorialNote}:</strong> {item.admin_notes}
+                        </p>
+                      ) : null}
+                    </div>
+                    {publication || canEdit ? (
+                      <div className="workspace__item-actions">
+                        {publication ? (
+                          <Link
+                            className="workspace__item-action workspace__item-action--secondary"
+                            href={`/${locale}/publications/${publicationTypeInfo(publication.type).slug}/${publication.slug}`}
+                          >
+                            {labels.openPublication}
+                          </Link>
+                        ) : null}
+                        {canEdit ? (
+                          <Link
+                            className="workspace__item-action"
+                            href={`/${locale}/submit?edit=${item.id}`}
+                          >
+                            {dict.portal.editSubmission}
+                          </Link>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}
