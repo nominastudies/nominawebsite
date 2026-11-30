@@ -135,6 +135,12 @@ export default async function DashboardPage({ params }: { params: Params }) {
               <Link className="workspace__action workspace__action--secondary" href={actionHref}>
                 {labels.manageSubmissions}
               </Link>
+              <Link
+                className="workspace__action workspace__action--secondary"
+                href={`/${locale}/admin/content`}
+              >
+                {editorialLabels.heading}
+              </Link>
               <Link className="workspace__action" href={`/${locale}/admin/content/events/new`}>
                 {editorialLabels.newEvent}
               </Link>
@@ -145,12 +151,6 @@ export default async function DashboardPage({ params }: { params: Params }) {
             </Link>
           )}
         </header>
-        {isAdmin ? (
-          <nav className="workspace__admin-actions" aria-label={editorialLabels.heading}>
-            <Link href={`/${locale}/admin/content`}>{editorialLabels.heading}</Link>
-            <Link href={`/${locale}/admin/content/publications/new`}>{editorialLabels.newPublication}</Link>
-          </nav>
-        ) : null}
 
         <WriterProfileForm
           profile={{
@@ -210,6 +210,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
               {recentSubmissions.map(({ item, imageUrl, imageError }) => {
                 const publication = publishedBySubmission.get(item.id);
                 const canEdit = !isAdmin && (item.status === "pending" || item.status === "rejected");
+                const reviewHref = isAdmin ? `/${locale}/admin/submissions/${item.id}` : undefined;
                 return (
                   <li className="workspace__item" key={item.id}>
                     <div className="workspace__item-image">
@@ -236,14 +237,19 @@ export default async function DashboardPage({ params }: { params: Params }) {
                       {imageError ? (
                         <p className="workspace__image-error" role="status">{dict.portal.imagePreviewError}</p>
                       ) : null}
-                      {isAdmin && item.admin_notes ? (
+                      {item.admin_notes ? (
                         <p className="workspace__note">
-                          <strong>{dict.portal.editorialNote}:</strong> {item.admin_notes}
+                          <strong>{dict.portal.authorFeedback}:</strong> {item.admin_notes}
                         </p>
                       ) : null}
                     </div>
-                    {publication || canEdit ? (
+                    {publication || canEdit || reviewHref ? (
                       <div className="workspace__item-actions">
+                        {reviewHref ? (
+                          <Link className="workspace__item-action" href={reviewHref}>
+                            {labels.reviewSubmission}
+                          </Link>
+                        ) : null}
                         {publication ? (
                           <Link
                             className="workspace__item-action workspace__item-action--secondary"

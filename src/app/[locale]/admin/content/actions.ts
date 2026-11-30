@@ -18,7 +18,7 @@ import { publicationTypeInfo } from "@/content/publications";
 import { eventTypeInfo } from "@/content/events";
 
 export type EditorialActionState = {
-  status: "idle" | "success" | "invalid" | "slug_taken" | "unauthorized" | "image_failure" | "failure";
+  status: "idle" | "success" | "invalid" | "slug_taken" | "unauthorized" | "image_failure" | "source_not_accepted" | "failure";
   invalidFields?: string[];
   published?: boolean;
 };
@@ -427,6 +427,25 @@ export async function saveEditorialPublication(
   const admin = await getActionAdmin();
   if (!admin) return { status: "unauthorized" };
 
+  if (identifier.id) {
+    const { data: existingPublication, error: existingError } = await admin.supabase
+      .from("editorial_publications")
+      .select("source_submission_id")
+      .eq("id", identifier.id)
+      .maybeSingle();
+    if (existingError) {
+      console.error(`Editorial publication source verification failed: ${existingError.message}`);
+      return { status: "failure" };
+    }
+    if (!existingPublication) return { status: "failure" };
+    if (
+      existingPublication.source_submission_id &&
+      existingPublication.source_submission_id !== record.source_submission_id
+    ) {
+      return { status: "failure" };
+    }
+  }
+
   let sourceCoverPath: string | null = null;
   if (record.source_submission_id) {
     const { data: existingPublication, error: linkError } = await admin.supabase
@@ -449,7 +468,10 @@ export async function saveEditorialPublication(
       console.error(`Accepted submission verification failed: ${submissionError.message}`);
       return { status: "failure" };
     }
-    if (!sourceSubmission || sourceSubmission.status !== "accepted") return { status: "failure" };
+    if (!sourceSubmission) return { status: "failure" };
+    if (record.status === "published" && sourceSubmission.status !== "accepted") {
+      return { status: "source_not_accepted" };
+    }
     sourceCoverPath = sourceSubmission.cover_image_path;
   }
 
@@ -469,6 +491,9 @@ export async function saveEditorialPublication(
   if (result.error) return failureFor(result.error);
   if (!result.data) return { status: "failure" };
   refreshEditorialPaths(locale, record.slug, "publications", record.type);
+  if (record.source_submission_id) {
+    revalidatePath(`/${locale}/admin/submissions/${record.source_submission_id}`);
+  }
   return { status: "success", published: record.status === "published" };
 }
 

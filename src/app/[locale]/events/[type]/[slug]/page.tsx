@@ -12,6 +12,7 @@ import { getThemeByNumber } from "@/content/themes";
 import { isLocale } from "@/i18n/config";
 import { getEditorialLabels } from "@/i18n/editorial-content";
 import { createEditorialShareSummary } from "@/lib/editorial-share";
+import { site } from "@/content/site";
 import { getEditorialEvent, getEditorialEvents } from "@/lib/editorial-content";
 import { eventDateRange } from "@/components/eventFormat";
 
@@ -44,6 +45,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     openGraph: {
       type: "article",
       title,
+      url: `/${locale}/events/${info.slug}/${slug}`,
+      siteName: site.brandName,
       description: previewDescription,
       images: [{ url: image, alt: event.title[locale] }],
     },

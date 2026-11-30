@@ -7,8 +7,9 @@ const email = "hello@nomina.example"; // TODO: replace with the real address
  */
 export const site = {
   name: "Nomina",
-  tagline: "Knowledge for all",
-  url: "https://nomina.example", // TODO: replace with the real domain
+  tagline: "Knowledge for All",
+  brandName: "Nomina - Knowledge for All",
+  url: "https://nominastudies.vercel.app",
   email,
   city: "Jakarta, Indonesia", // TODO: confirm
   /**

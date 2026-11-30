@@ -8,6 +8,11 @@ const allowedTags = [
   "em",
   "i",
   "u",
+  "s",
+  "del",
+  "sup",
+  "sub",
+  "a",
   "ul",
   "ol",
   "li",
@@ -15,12 +20,27 @@ const allowedTags = [
   "h2",
   "h3",
   "div",
+  "hr",
 ];
 
 export function sanitizeSubmissionHtml(body: string) {
   return sanitizeHtml(body, {
     allowedTags,
-    allowedAttributes: {},
+    allowedAttributes: {
+      a: ["href"],
+      p: ["style"],
+      div: ["style"],
+      h2: ["style"],
+      h3: ["style"],
+      blockquote: ["style"],
+    },
+    allowedSchemes: ["http", "https", "mailto"],
+    allowProtocolRelative: false,
+    allowedStyles: {
+      "*": {
+        "text-align": [/^(left|center|right|justify)$/],
+      },
+    },
     disallowedTagsMode: "discard",
   });
 }

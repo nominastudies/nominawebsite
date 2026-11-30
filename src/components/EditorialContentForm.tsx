@@ -8,6 +8,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { EditorialLabels } from "@/i18n/editorial-content";
 import type { Database, SubmissionType } from "@/lib/supabase/database";
 import { createClient } from "@/lib/supabase/client";
+import { RichTextToolbar } from "@/components/RichTextToolbar";
 import {
   saveEditorialEvent,
   saveEditorialPublication,
@@ -38,6 +39,7 @@ type Props = {
   sourceSubmission?: SourceSubmission;
   sourceCoverImageUrl?: string;
   sourceImageUnavailable?: boolean;
+  canPublish?: boolean;
 };
 
 const publicationTypeOptions = [
@@ -144,25 +146,7 @@ function EditorialRichTextEditor({
 
   return (
     <div className="portal-editor editorial-rich-text">
-      <div className="portal-editor__toolbar" role="toolbar" aria-label={portalLabels.editorToolbar}>
-        <button type="button" aria-label={portalLabels.bold} title={portalLabels.bold} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("bold")}>
-          <strong>B</strong>
-        </button>
-        <button type="button" aria-label={portalLabels.italic} title={portalLabels.italic} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("italic")}>
-          <em>I</em>
-        </button>
-        <button type="button" aria-label={portalLabels.underline} title={portalLabels.underline} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("underline")}>
-          <u>U</u>
-        </button>
-        <span className="portal-editor__separator" aria-hidden="true" />
-        <button type="button" aria-label={portalLabels.heading2} title={portalLabels.heading2} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("formatBlock", "<h2>")}>H2</button>
-        <button type="button" aria-label={portalLabels.heading3} title={portalLabels.heading3} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("formatBlock", "<h3>")}>H3</button>
-        <button type="button" aria-label={portalLabels.quote} title={portalLabels.quote} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("formatBlock", "<blockquote>")}>“ ”</button>
-        <span className="portal-editor__separator" aria-hidden="true" />
-        <button type="button" aria-label={portalLabels.bulletList} title={portalLabels.bulletList} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("insertUnorderedList")}>•</button>
-        <button type="button" aria-label={portalLabels.numberedList} title={portalLabels.numberedList} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("insertOrderedList")}>1.</button>
-        <button type="button" aria-label={portalLabels.clearFormatting} title={portalLabels.clearFormatting} onMouseDown={(event) => event.preventDefault()} onClick={() => formatText("removeFormat")}>Tx</button>
-      </div>
+      <RichTextToolbar editorRef={editorRef} labels={portalLabels} onFormat={formatText} />
       <div
         ref={editorRef}
         id={id}
@@ -194,6 +178,7 @@ export function EditorialContentForm({
   sourceSubmission,
   sourceCoverImageUrl = "",
   sourceImageUnavailable = false,
+  canPublish = true,
 }: Props) {
   const isPublication = kind === "publications";
   const singleLanguagePublication = isPublication && (
@@ -205,7 +190,7 @@ export function EditorialContentForm({
   const publicationStatusRef = useRef<HTMLSelectElement>(null);
   const [slug, setSlug] = useState(publication?.slug ?? event?.slug ?? (sourceSubmission ? sourceSubmissionSlug(sourceSubmission) : ""));
   const [slugEdited, setSlugEdited] = useState(isEditing || Boolean(sourceSubmission));
-  const [coverImageUrl, setCoverImageUrl] = useState(event?.cover_image_url ?? "");
+  const [coverImageUrl, setCoverImageUrl] = useState(publication?.cover_image_url ?? event?.cover_image_url ?? "");
   const [coverUploadId, setCoverUploadId] = useState("");
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [coverUploadError, setCoverUploadError] = useState("");
@@ -314,6 +299,9 @@ export function EditorialContentForm({
   const statusOptions = isPublication
     ? [["draft", labels.draft], ["published", labels.published], ["archived", labels.archived]]
     : [["draft", labels.draft], ["published", labels.published], ["cancelled", labels.cancelled], ["archived", labels.archived]];
+  const initialStatus = publication?.status === "published" && !canPublish
+    ? "draft"
+    : publication?.status ?? event?.status ?? "draft";
   const invalidLabels: Record<string, string> = {
     slug: labels.slug,
     theme: labels.theme,
@@ -355,7 +343,7 @@ export function EditorialContentForm({
     seo_title_id: labels.seoTitleId,
     seo_description_en: labels.seoDescriptionEn,
     seo_description_id: labels.seoDescriptionId,
-    status: labels.status,
+    status: isPublication ? labels.publicationStatus : labels.status,
   };
 
   return (
@@ -412,16 +400,26 @@ export function EditorialContentForm({
               {[1, 2, 3, 4, 5, 6].map((themeNumber) => <option value={themeNumber} key={themeNumber}>{themeNumber}</option>)}
             </select>
           </Field>
-          <Field name="status" label={labels.status} hint={labels.statusHint} required invalid={invalid("status")}>
+          <Field
+            name="status"
+            label={isPublication ? labels.publicationStatus : labels.status}
+            hint={labels.statusHint}
+            required
+            invalid={invalid("status")}
+          >
             <select
               ref={isPublication ? publicationStatusRef : undefined}
               id="status"
               name="status"
-              defaultValue={publication?.status ?? event?.status ?? "draft"}
+              defaultValue={initialStatus}
               required
               aria-invalid={invalid("status")}
             >
-              {statusOptions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              {statusOptions.map(([value, label]) => (
+                <option value={value} key={value} disabled={isPublication && value === "published" && !canPublish}>
+                  {label}
+                </option>
+              ))}
             </select>
           </Field>
           {singleLanguagePublication ? (
@@ -743,6 +741,7 @@ export function EditorialContentForm({
       {state.status === "slug_taken" ? <p className="editorial-form__message editorial-form__message--error" role="alert">{labels.slugTaken}</p> : null}
       {state.status === "unauthorized" ? <p className="editorial-form__message editorial-form__message--error" role="alert">{labels.unauthorized}</p> : null}
       {state.status === "image_failure" ? <p className="editorial-form__message editorial-form__message--error" role="alert">{labels.imagePublishError}</p> : null}
+      {state.status === "source_not_accepted" ? <p className="editorial-form__message editorial-form__message--error" role="alert">{labels.sourceNotAccepted}</p> : null}
       {state.status === "failure" ? <p className="editorial-form__message editorial-form__message--error" role="alert">{labels.saveError}</p> : null}
       {state.status === "success" ? (
         <p className="editorial-form__message" role="status">
@@ -750,9 +749,14 @@ export function EditorialContentForm({
         </p>
       ) : null}
 
+      {isPublication && !canPublish ? (
+        <p className="editorial-form__message" role="status">{labels.sourceNotAccepted}</p>
+      ) : null}
       <div className="editorial-form__actions">
         <button className="portal-button" type="submit" disabled={pending || isUploadingCover}>
-          {pending ? labels.saving : labels.save}
+          {pending
+            ? (isPublication ? labels.savingPublication : labels.saving)
+            : (isPublication ? labels.savePublication : labels.save)}
         </button>
         {isPublication ? (
           <button
@@ -760,7 +764,7 @@ export function EditorialContentForm({
             type="submit"
             name="editorial_intent"
             value="publish"
-            disabled={pending || isUploadingCover}
+            disabled={pending || isUploadingCover || !canPublish}
             onClick={() => {
               if (publicationStatusRef.current) publicationStatusRef.current.value = "published";
             }}

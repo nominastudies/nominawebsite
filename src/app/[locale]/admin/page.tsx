@@ -192,16 +192,6 @@ export default async function AdminPage({ params }: { params: Params }) {
                     labels={dict.portal}
                     locale={locale}
                   />
-                  {submission.status === "accepted" ? (
-                    <div className="portal-actions">
-                      <Link
-                        className="portal-button"
-                        href={`/${locale}/admin/content/publications/new?submissionId=${submission.id}`}
-                      >
-                        {editorialLabels.preparePublication}
-                      </Link>
-                    </div>
-                  ) : null}
                 </article>
               );
             })}

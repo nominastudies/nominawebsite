@@ -30,15 +30,25 @@ export async function saveSubmissionReview(id: string, status: SubmissionStatus,
     .from("submissions")
     .update({ status, admin_notes: adminNotes.trim() || null })
     .eq("id", id);
-  if (!error) revalidatePath(`/${locale}/admin`);
+  if (!error) {
+    revalidatePath(`/${locale}/admin`);
+    revalidatePath(`/${locale}/admin/submissions/${id}`);
+    revalidatePath(`/${locale}/dashboard`);
+    revalidatePath(`/${locale}/submit`);
+  }
   return { ok: !error };
 }
 
-export async function deleteSubmission(id: string) {
+export async function deleteSubmission(id: string, locale: Locale) {
   if (!id) return { ok: false };
   const supabase = await getAdminClient();
   if (!supabase) return { ok: false };
 
   const { error } = await supabase.from("submissions").delete().eq("id", id);
+  if (!error) {
+    revalidatePath(`/${locale}/admin`);
+    revalidatePath(`/${locale}/dashboard`);
+    revalidatePath(`/${locale}/submit`);
+  }
   return { ok: !error };
 }

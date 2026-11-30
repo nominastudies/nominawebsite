@@ -12,6 +12,7 @@ export type EditorialEventStatus = EditorialStatus | "cancelled";
 export type EventFormat = "online" | "in-person" | "hybrid";
 export type EventTimezone = "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura" | "Asia/Singapore" | "UTC";
 export type EditorialEventType = "discussion" | "academy" | "field-visit";
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 type Profile = {
   id: string;
@@ -109,6 +110,19 @@ type EditorialEvent = {
   updated_at: string;
 };
 
+type EditorialRevision = {
+  id: string;
+  entity_type: "submission" | "publication";
+  entity_id: string;
+  revision_number: number;
+  actor_id: string | null;
+  action: "created" | "updated" | "deleted";
+  changed_fields: string[];
+  before_data: Json | null;
+  after_data: Json | null;
+  created_at: string;
+};
+
 type PublicationLike = {
   publication_id: string;
   voter_id: string;
@@ -155,6 +169,13 @@ export type Database = {
         Insert: Omit<EditorialPublication, "id" | "created_at" | "updated_at" | "content_title" | "content_excerpt" | "content_body"> &
           Partial<Pick<EditorialPublication, "id" | "created_at" | "updated_at" | "content_title" | "content_excerpt" | "content_body">>;
         Update: Partial<Omit<EditorialPublication, "id" | "created_at" | "updated_at">>;
+        Relationships: [];
+      };
+      editorial_revisions: {
+        Row: EditorialRevision;
+        Insert: Omit<EditorialRevision, "id" | "created_at"> &
+          Partial<Pick<EditorialRevision, "id" | "created_at">>;
+        Update: Partial<Omit<EditorialRevision, "id" | "created_at">>;
         Relationships: [];
       };
       editorial_events: {

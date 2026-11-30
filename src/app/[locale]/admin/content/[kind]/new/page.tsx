@@ -5,12 +5,9 @@ import { getEditorialLabels } from "@/i18n/editorial-content";
 import { getDictionary } from "@/i18n/dictionaries";
 import { isLocale } from "@/i18n/config";
 import { getEditorialAdminContext } from "@/lib/editorial-admin";
-import { sanitizeSubmissionHtml } from "@/lib/submission-html";
-import type { SubmissionType } from "@/lib/supabase/database";
 
 type Params = Promise<{ locale: string; kind: string }>;
 type SearchParams = Promise<{ submissionId?: string | string[] }>;
-const submissionImageBucket = "nomina-submission-images";
 
 function todayInJakarta() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -51,12 +48,13 @@ export default async function NewEditorialContentPage({
   const locale = localeParam;
   const query = searchParams ? await searchParams : {};
   const sourceSubmissionId = Array.isArray(query.submissionId) ? query.submissionId[0] : query.submissionId;
+  if (sourceSubmissionId) {
+    if (kind !== "publications" || !/^[0-9a-f-]{36}$/i.test(sourceSubmissionId)) notFound();
+    redirect(`/${locale}/admin/submissions/${sourceSubmissionId}`);
+  }
   const labels = getEditorialLabels(locale);
   const dict = getDictionary(locale);
-  const returnTo = sourceSubmissionId
-    ? `/${locale}/admin/content/${kind}/new?submissionId=${encodeURIComponent(sourceSubmissionId)}`
-    : `/${locale}/admin/content/${kind}/new`;
-  const context = await getEditorialAdminContext(locale, returnTo);
+  const context = await getEditorialAdminContext(locale, `/${locale}/admin/content/${kind}/new`);
   const heading = kind === "publications" ? labels.newPublicationTitle : labels.newEventTitle;
   const lead = kind === "publications" ? labels.publicationLead : labels.eventLead;
 
@@ -64,79 +62,6 @@ export default async function NewEditorialContentPage({
     return <AdminFormMessage message={dict.auth.setupMissing} />;
   }
   if (context.state === "error") return <AdminFormMessage message={labels.databaseError} />;
-
-  let sourceSubmission: {
-    id: string;
-    title: string;
-    type: SubmissionType;
-    submission_locale: "en" | "id";
-    abstract: string;
-    body: string;
-    authors: string;
-  } | undefined;
-  let sourceCoverImageUrl = "";
-  let sourceImageUnavailable = false;
-
-  if (sourceSubmissionId) {
-    if (kind !== "publications" || !/^[0-9a-f-]{36}$/i.test(sourceSubmissionId)) notFound();
-
-    const { data: submission, error: submissionError } = await context.supabase
-      .from("submissions")
-      .select("id,user_id,title,type,abstract,body,submission_locale,status,cover_image_path")
-      .eq("id", sourceSubmissionId)
-      .maybeSingle();
-    if (submissionError) {
-      console.error(`Accepted submission load failed: ${submissionError.message}`);
-      return <AdminFormMessage message={labels.databaseError} />;
-    }
-    if (!submission || submission.status !== "accepted") {
-      return <AdminFormMessage message={labels.detailUnavailable} />;
-    }
-
-    const { data: existingPublication, error: publicationError } = await context.supabase
-      .from("editorial_publications")
-      .select("id")
-      .eq("source_submission_id", submission.id)
-      .maybeSingle();
-    if (publicationError) {
-      console.error(`Linked publication lookup failed: ${publicationError.message}`);
-      return <AdminFormMessage message={labels.databaseError} />;
-    }
-    if (existingPublication) {
-      redirect(`/${locale}/admin/content/publications/${existingPublication.id}`);
-    }
-
-    const { data: author, error: authorError } = await context.supabase
-      .from("profiles")
-      .select("full_name,contact_email,email")
-      .eq("id", submission.user_id)
-      .maybeSingle();
-    if (authorError) {
-      console.error(`Accepted submission author load failed: ${authorError.message}`);
-      return <AdminFormMessage message={labels.databaseError} />;
-    }
-
-    sourceSubmission = {
-      id: submission.id,
-      title: submission.title,
-      type: submission.type,
-      submission_locale: submission.submission_locale,
-      abstract: submission.abstract,
-      body: sanitizeSubmissionHtml(submission.body),
-      authors: author?.full_name?.trim() || author?.contact_email || author?.email || labels.contributorFallback,
-    };
-    if (submission.cover_image_path) {
-      const { data: image, error: imageError } = await context.supabase.storage
-        .from(submissionImageBucket)
-        .createSignedUrl(submission.cover_image_path, 3600);
-      if (imageError) {
-        console.error(`Accepted submission photo preview failed: ${imageError.message}`);
-        sourceImageUnavailable = true;
-      } else {
-        sourceCoverImageUrl = image.signedUrl;
-      }
-    }
-  }
 
   return (
     <section className="editorial-admin">
@@ -159,9 +84,6 @@ export default async function NewEditorialContentPage({
             portalLabels={dict.portal}
             defaultPublicationDate={todayInJakarta()}
             defaultPublicationTime={kind === "publications" ? currentTimeInJakarta() : undefined}
-            sourceSubmission={sourceSubmission}
-            sourceCoverImageUrl={sourceCoverImageUrl}
-            sourceImageUnavailable={sourceImageUnavailable}
           />
         </div>
       </div>

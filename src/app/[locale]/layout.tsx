@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     metadataBase: new URL(site.url),
     title: {
-      default: `Nomina — ${site.tagline}`,
-      template: "%s — Nomina",
+      default: site.brandName,
+      template: `%s — ${site.brandName}`,
     },
     description: dict.meta.description,
     alternates: {
@@ -33,9 +33,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       languages: { en: "/en", id: "/id" },
     },
     openGraph: {
-      title: `Nomina — ${site.tagline}`,
+      title: site.brandName,
       description: dict.meta.description,
-      siteName: "Nomina",
+      siteName: site.brandName,
       locale: locale === "id" ? "id_ID" : "en_US",
       type: "website",
       images: ["/brand/nomina-logo-navy.png"],

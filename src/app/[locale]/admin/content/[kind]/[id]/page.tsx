@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { EditorialContentForm } from "@/components/EditorialContentForm";
 import { getEditorialLabels } from "@/i18n/editorial-content";
@@ -32,37 +32,13 @@ export default async function EditEditorialContentPage({ params }: { params: Par
       return <AdminFormMessage message={labels.databaseError} />;
     }
     if (!data) return <AdminFormMessage message={labels.detailUnavailable} />;
-    const publicationBody = data.content_body ?? (
-      data.source_submission_id
-        ? (locale === "id" ? data.body_id : data.body_en)
-        : null
-    );
+    if (data.source_submission_id) {
+      redirect(`/${locale}/admin/submissions/${data.source_submission_id}`);
+    }
+    const publicationBody = data.content_body;
     const publication = publicationBody
       ? { ...data, content_body: sanitizeSubmissionHtml(publicationBody) }
       : data;
-    let sourceCoverImageUrl = "";
-    let sourceImageUnavailable = false;
-    if (data.source_submission_id && !data.cover_image_url) {
-      const { data: source, error: sourceError } = await context.supabase
-        .from("submissions")
-        .select("cover_image_path")
-        .eq("id", data.source_submission_id)
-        .maybeSingle();
-      if (sourceError) {
-        console.error(`Accepted submission photo lookup failed: ${sourceError.message}`);
-        sourceImageUnavailable = true;
-      } else if (source?.cover_image_path) {
-        const { data: image, error: imageError } = await context.supabase.storage
-          .from("nomina-submission-images")
-          .createSignedUrl(source.cover_image_path, 3600);
-        if (imageError) {
-          console.error(`Accepted submission photo preview failed: ${imageError.message}`);
-          sourceImageUnavailable = true;
-        } else {
-          sourceCoverImageUrl = image.signedUrl;
-        }
-      }
-    }
     return (
       <EditorialAdminFormPage locale={locale} labels={labels} title={labels.editPublicationTitle} lead={labels.publicationLead}>
         <EditorialContentForm
@@ -71,8 +47,6 @@ export default async function EditEditorialContentPage({ params }: { params: Par
           labels={labels}
           portalLabels={dict.portal}
           publication={publication}
-          sourceCoverImageUrl={sourceCoverImageUrl}
-          sourceImageUnavailable={sourceImageUnavailable}
         />
       </EditorialAdminFormPage>
     );

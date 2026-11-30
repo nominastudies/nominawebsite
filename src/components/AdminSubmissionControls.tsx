@@ -39,7 +39,7 @@ export function AdminSubmissionControls({
         setError(labels.saveError);
         return;
       }
-      setMessage(labels.saved);
+      setMessage(labels.reviewSent);
       router.refresh();
     } catch {
       setError(labels.saveError);
@@ -53,12 +53,12 @@ export function AdminSubmissionControls({
     setBusy(true);
     setError("");
     try {
-      const result = await deleteSubmission(id);
+      const result = await deleteSubmission(id, locale);
       if (!result.ok) {
         setError(labels.deleteError);
         return;
       }
-      router.refresh();
+      router.push(`/${locale}/admin`);
     } catch {
       setError(labels.deleteError);
     } finally {
@@ -69,7 +69,7 @@ export function AdminSubmissionControls({
   return (
     <div className="portal-review">
       <label className="portal-field">
-        <span>{labels.status}</span>
+        <span>{labels.submissionStatus}</span>
         <select value={nextStatus} onChange={(event) => setNextStatus(event.target.value as SubmissionStatus)}>
           {statuses.map((value) => <option value={value} key={value}>{labels[value]}</option>)}
         </select>
@@ -82,7 +82,7 @@ export function AdminSubmissionControls({
       {message ? <p className="portal-message" role="status">{message}</p> : null}
       <div className="portal-actions">
         <button className="portal-button" type="button" disabled={busy} onClick={save}>
-          {busy ? labels.saving : labels.save}
+          {busy ? labels.saving : labels.sendReview}
         </button>
         <button className="portal-button portal-button--danger" type="button" disabled={busy} onClick={remove}>
           {labels.delete}

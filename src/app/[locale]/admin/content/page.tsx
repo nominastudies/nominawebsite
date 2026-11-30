@@ -1,12 +1,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { isLocale } from "@/i18n/config";
+import { formatDate, isLocale } from "@/i18n/config";
 import { getEditorialLabels } from "@/i18n/editorial-content";
 import { getEditorialAdminContext } from "@/lib/editorial-admin";
 import { getDictionary } from "@/i18n/dictionaries";
 import { publicationTypeInfo } from "@/content/publications";
 import { eventTypeInfo } from "@/content/events";
+import { photoUrl, photos } from "@/content/photos";
+import type { EditorialEventStatus } from "@/lib/supabase/database";
 
 type Params = Promise<{ locale: string }>;
 
@@ -15,7 +17,9 @@ function ContentCard({
   title,
   category,
   status,
+  statusKey,
   date,
+  dateLabel,
   summary,
   imageUrl,
   editLabel,
@@ -26,7 +30,9 @@ function ContentCard({
   title: string;
   category: string;
   status: string;
+  statusKey: EditorialEventStatus;
   date: string;
+  dateLabel: string;
   summary?: string;
   imageUrl?: string | null;
   editLabel: string;
@@ -37,14 +43,23 @@ function ContentCard({
     <article className={`editorial-admin-card${imageUrl ? " editorial-admin-card--with-image" : ""}`}>
       {imageUrl ? <Image className="editorial-admin-card__image" src={imageUrl} alt="" width={240} height={160} unoptimized /> : null}
       <div className="editorial-admin-card__content">
-        <p className="editorial-admin-card__meta">{category} <span>·</span> {status}</p>
+        <div className="editorial-admin-card__meta">
+          <span className="editorial-admin-card__category">{category}</span>
+          <span className={`editorial-admin-card__status editorial-admin-card__status--${statusKey}`}>{status}</span>
+        </div>
         <h3>{title}</h3>
         {summary ? <p className="editorial-admin-card__summary">{summary}</p> : null}
-        <time dateTime={date}>{date}</time>
+        <time dateTime={date}>{dateLabel}</time>
       </div>
       <div className="editorial-admin-card__actions">
-        {openHref ? <Link className="portal-button portal-button--secondary" href={openHref}>{openLabel}</Link> : null}
-        <Link className="portal-button" href={href}>{editLabel}</Link>
+        {openHref ? (
+          <Link className="portal-button portal-button--secondary" href={openHref} aria-label={`${openLabel}: ${title}`}>
+            {openLabel}
+          </Link>
+        ) : null}
+        <Link className="portal-button" href={href} aria-label={`${editLabel}: ${title}`}>
+          {editLabel}
+        </Link>
       </div>
     </article>
   );
@@ -74,23 +89,21 @@ export default async function EditorialContentAdminPage({ params }: { params: Pa
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
   return (
-    <section className="editorial-admin">
-      <div className="container editorial-admin__container">
+    <section className="portal-page portal-page--admin">
+      <div className="container portal-container portal-container--wide editorial-admin__container">
         <div className="portal-topline">
           <Link className="portal-back" href={`/${locale}/admin`}>{labels.back}</Link>
           <Link className="portal-back" href={`/${locale}/dashboard`}>{dict.nav.dashboard}</Link>
         </div>
-        <header className="editorial-admin__header">
-          <div>
-            <p className="label">{dict.nav.publications}</p>
-            <h1>{labels.heading}</h1>
-            <p>{labels.lead}</p>
-          </div>
-          <div className="editorial-admin__actions">
-            <Link className="portal-button" href={`/${locale}/admin/content/publications/new`}>{labels.newPublication}</Link>
-            <Link className="portal-button portal-button--secondary" href={`/${locale}/admin/content/events/new`}>{labels.newEvent}</Link>
-          </div>
-        </header>
+        <div className="portal-heading">
+          <p className="label">{dict.portal.adminTitle}</p>
+          <h1 className="h2">{labels.heading}</h1>
+          <p>{labels.lead}</p>
+        </div>
+        <div className="editorial-admin__actions editorial-admin__actions--submissions">
+          <Link className="portal-button" href={`/${locale}/admin/content/publications/new`}>{labels.newPublication}</Link>
+          <Link className="portal-button portal-button--secondary" href={`/${locale}/admin/content/events/new`}>{labels.newEvent}</Link>
+        </div>
 
         <section className="editorial-admin__section" aria-labelledby="editorial-publications-heading">
           <div className="editorial-admin__section-heading">
@@ -106,7 +119,9 @@ export default async function EditorialContentAdminPage({ params }: { params: Pa
                   title={item.content_title ?? (locale === "id" ? item.title_id : item.title_en)}
                   category={publicationTypeInfo(item.type).label[locale]}
                   status={labels[item.status]}
+                  statusKey={item.status}
                   date={item.published_on}
+                  dateLabel={formatDate(item.published_on, locale)}
                   summary={item.content_excerpt ?? (locale === "id" ? item.excerpt_id : item.excerpt_en)}
                   imageUrl={item.cover_image_url}
                   editLabel={labels.edit}
@@ -134,7 +149,11 @@ export default async function EditorialContentAdminPage({ params }: { params: Pa
                   title={locale === "id" ? item.title_id : item.title_en}
                   category={eventTypeInfo(item.type).label[locale]}
                   status={labels[item.status]}
+                  statusKey={item.status}
                   date={item.starts_on}
+                  dateLabel={formatDate(item.starts_on, locale)}
+                  summary={locale === "id" ? item.summary_id : item.summary_en}
+                  imageUrl={item.cover_image_url || photoUrl(photos[item.type], 320)}
                   editLabel={labels.edit}
                   openLabel={labels.open}
                   openHref={item.status === "published" || item.status === "cancelled"
@@ -160,8 +179,8 @@ function AdminMessage({
   labels?: ReturnType<typeof getEditorialLabels>;
 }) {
   return (
-    <section className="editorial-admin">
-      <div className="container editorial-admin__container">
+    <section className="portal-page portal-page--admin">
+      <div className="container portal-container portal-container--wide editorial-admin__container">
         <div className="portal-card">
           <p className="portal-message portal-message--error">{message}</p>
           {locale && labels ? <Link className="portal-back" href={`/${locale}/admin/content`}>{labels.back}</Link> : null}

@@ -43,7 +43,7 @@ export default async function SubmitPage({
   if (!user) redirect(`/${locale}/auth/login?next=${encodeURIComponent(`/${locale}/submit`)}`);
   const { data: submissions, error: submissionsError } = await supabase
     .from("submissions")
-    .select("id,title,type,status,cover_image_path,created_at,updated_at")
+    .select("id,title,type,status,admin_notes,cover_image_path,created_at,updated_at")
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false });
   const loadError = submissionsError;
@@ -153,6 +153,11 @@ export default async function SubmitPage({
                           ) : null}
                         </div>
                         {imageError ? <p className="portal-message portal-message--error">{dict.portal.imagePreviewError}</p> : null}
+                        {submission.admin_notes ? (
+                          <p className="workspace__note">
+                            <strong>{dict.portal.authorFeedback}:</strong> {submission.admin_notes}
+                          </p>
+                        ) : null}
                       </div>
                     </li>
                   );

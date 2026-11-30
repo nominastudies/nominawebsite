@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import type { SubmissionType } from "@/lib/supabase/database";
 import { createClient } from "@/lib/supabase/client";
+import { RichTextToolbar } from "@/components/RichTextToolbar";
 
 const types: SubmissionType[] = [
   "opinion",
@@ -364,25 +365,7 @@ export function SubmissionForm({ labels, locale, initialSubmission }: Props) {
           {labels.manuscript}<span className="portal-required" aria-hidden="true"> *</span>
         </label>
         <div className="portal-editor">
-          <div className="portal-editor__toolbar" role="toolbar" aria-label={labels.editorToolbar}>
-            <button type="button" aria-label={labels.bold} title={labels.bold} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("bold")}>
-              <strong>B</strong>
-            </button>
-            <button type="button" aria-label={labels.italic} title={labels.italic} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("italic")}>
-              <em>I</em>
-            </button>
-            <button type="button" aria-label={labels.underline} title={labels.underline} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("underline")}>
-              <u>U</u>
-            </button>
-            <span className="portal-editor__separator" aria-hidden="true" />
-            <button type="button" aria-label={labels.heading2} title={labels.heading2} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("formatBlock", "<h2>")}>H2</button>
-            <button type="button" aria-label={labels.heading3} title={labels.heading3} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("formatBlock", "<h3>")}>H3</button>
-            <button type="button" aria-label={labels.quote} title={labels.quote} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("formatBlock", "<blockquote>")}>“ ”</button>
-            <span className="portal-editor__separator" aria-hidden="true" />
-            <button type="button" aria-label={labels.bulletList} title={labels.bulletList} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("insertUnorderedList")}>•</button>
-            <button type="button" aria-label={labels.numberedList} title={labels.numberedList} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("insertOrderedList")}>1.</button>
-            <button type="button" aria-label={labels.clearFormatting} title={labels.clearFormatting} onMouseDown={(e) => e.preventDefault()} onClick={() => formatText("removeFormat")}>Tx</button>
-          </div>
+          <RichTextToolbar editorRef={editorRef} labels={labels} onFormat={formatText} />
           <div
             ref={editorRef}
             id="submission-body"

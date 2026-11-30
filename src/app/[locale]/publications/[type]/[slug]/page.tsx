@@ -8,6 +8,7 @@ import { photoUrl, themePhoto } from "@/content/photos";
 import { formatDate, isLocale } from "@/i18n/config";
 import { getEditorialLabels } from "@/i18n/editorial-content";
 import { createEditorialShareSummary } from "@/lib/editorial-share";
+import { site } from "@/content/site";
 import { getEditorialPublication, getEditorialPublications } from "@/lib/editorial-content";
 
 type Params = Promise<{ locale: string; type: string; slug: string }>;
@@ -36,6 +37,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     openGraph: {
       type: "article",
       title,
+      url: `/${locale}/publications/${type}/${slug}`,
+      siteName: site.brandName,
       description: previewDescription,
       images: [{ url: image, alt: row.title[locale] }],
     },
