@@ -9,6 +9,7 @@ import type { EditorialLabels } from "@/i18n/editorial-content";
 import type { Database, SubmissionType } from "@/lib/supabase/database";
 import { createClient } from "@/lib/supabase/client";
 import { RichTextToolbar } from "@/components/RichTextToolbar";
+import { useEditorialPublicationTitleSync } from "@/components/EditorialPublicationTitleSync";
 import {
   saveEditorialEvent,
   saveEditorialPublication,
@@ -187,6 +188,7 @@ export function EditorialContentForm({
   const isEditing = Boolean(publication || event);
   const action = isPublication ? saveEditorialPublication : saveEditorialEvent;
   const [state, formAction, pending] = useActionState(action, initialEditorialActionState);
+  const publicationTitleSync = useEditorialPublicationTitleSync();
   const publicationStatusRef = useRef<HTMLSelectElement>(null);
   const [slug, setSlug] = useState(publication?.slug ?? event?.slug ?? (sourceSubmission ? sourceSubmissionSlug(sourceSubmission) : ""));
   const [slugEdited, setSlugEdited] = useState(isEditing || Boolean(sourceSubmission));
@@ -431,7 +433,10 @@ export function EditorialContentForm({
                 defaultValue={contentTitle}
                 maxLength={200}
                 minLength={5}
-                onChange={(change) => updateSlug(change.target.value)}
+                onChange={(change) => {
+                  updateSlug(change.target.value);
+                  publicationTitleSync?.setTitle(change.target.value);
+                }}
                 aria-invalid={invalid("content_title")}
                 required
               />
@@ -446,7 +451,10 @@ export function EditorialContentForm({
                   defaultValue={publication?.title_en ?? event?.title_en ?? ""}
                   maxLength={200}
                   minLength={5}
-                  onChange={(change) => updateSlug(change.target.value)}
+                  onChange={(change) => {
+                    updateSlug(change.target.value);
+                    publicationTitleSync?.setTitle(change.target.value);
+                  }}
                   aria-invalid={invalid("title_en")}
                   required
                 />

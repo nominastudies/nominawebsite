@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AdminSubmissionControls } from "@/components/AdminSubmissionControls";
+import {
+  EditorialPublicationTitleProvider,
+  SyncedEditorialPublicationTitle,
+} from "@/components/EditorialPublicationTitleSync";
 import { EditorialContentForm } from "@/components/EditorialContentForm";
 import { isLocale } from "@/i18n/config";
 import { getEditorialLabels } from "@/i18n/editorial-content";
@@ -188,6 +192,9 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
 
   return (
     <section className="portal-page portal-page--admin">
+      <EditorialPublicationTitleProvider
+        initialTitle={publicationForEditor?.content_title ?? sourceSubmission.title}
+      >
       <div className="container portal-container portal-container--wide admin-review__container">
         <div className="portal-topline">
           <Link className="portal-back" href={`/${locale}/admin/submissions`}>{dict.portal.backToSubmissions}</Link>
@@ -202,7 +209,7 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
                 {dict.portal[submission.status]}
               </span>
             </div>
-            <h1>{submission.title}</h1>
+            <SyncedEditorialPublicationTitle />
           </div>
           <div className="admin-review__dates">
             <div>
@@ -328,6 +335,7 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
           </aside>
         </div>
       </div>
+      </EditorialPublicationTitleProvider>
     </section>
   );
 }
