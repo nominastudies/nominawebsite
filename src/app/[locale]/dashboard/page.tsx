@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { SubmissionStatus, SubmissionType } from "@/lib/supabase/database";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { getEditorialLabels } from "@/i18n/editorial-content";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { WriterProfileForm } from "@/components/WriterProfileForm";
@@ -114,6 +115,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
   }, { pending: 0, in_review: 0, accepted: 0, rejected: 0 });
   const dateLocale = locale === "id" ? "id-ID" : "en-GB";
   const labels = dict.workspace;
+  const editorialLabels = getEditorialLabels(locale);
   const actionHref = isAdmin ? `/${locale}/admin/submissions` : `/${locale}/submit`;
 
   return (
@@ -132,6 +134,9 @@ export default async function DashboardPage({ params }: { params: Params }) {
             <div className="workspace__welcome-actions">
               <Link className="workspace__action workspace__action--secondary" href={actionHref}>
                 {labels.manageSubmissions}
+              </Link>
+              <Link className="workspace__action" href={`/${locale}/admin/events/new`}>
+                {editorialLabels.newEvent}
               </Link>
             </div>
           ) : (
