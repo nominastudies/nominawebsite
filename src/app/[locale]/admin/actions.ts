@@ -35,6 +35,14 @@ export async function saveSubmissionReview(id: string, status: SubmissionStatus,
     revalidatePath(`/${locale}/admin/submissions/${id}`);
     revalidatePath(`/${locale}/dashboard`);
     revalidatePath(`/${locale}/submit`);
+    if (status !== "accepted") {
+      for (const targetLocale of ["en", "id"] as const) {
+        revalidatePath(`/${targetLocale}`);
+        revalidatePath(`/${targetLocale}/publications`);
+        revalidatePath(`/${targetLocale}/publications/[type]`, "page");
+        revalidatePath(`/${targetLocale}/publications/[type]/[slug]`, "page");
+      }
+    }
   }
   return { ok: !error };
 }
