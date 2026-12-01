@@ -27,12 +27,37 @@ export function sanitizeSubmissionHtml(body: string) {
   return sanitizeHtml(body, {
     allowedTags,
     allowedAttributes: {
-      a: ["href"],
+      a: ["href", "id"],
+      ol: ["id"],
+      li: ["id"],
       p: ["style"],
       div: ["style"],
       h2: ["style"],
       h3: ["style"],
       blockquote: ["style"],
+    },
+    transformTags: {
+      a: (tagName, attributes) => {
+        const { id, ...safeAttributes } = attributes;
+        return {
+          tagName,
+          attribs: /^fn-ref-\d+$/.test(id ?? "") ? attributes : safeAttributes,
+        };
+      },
+      ol: (tagName, attributes) => {
+        const { id, ...safeAttributes } = attributes;
+        return {
+          tagName,
+          attribs: id === "footnotes" ? attributes : safeAttributes,
+        };
+      },
+      li: (tagName, attributes) => {
+        const { id, ...safeAttributes } = attributes;
+        return {
+          tagName,
+          attribs: /^fn-\d+$/.test(id ?? "") ? attributes : safeAttributes,
+        };
+      },
     },
     allowedSchemes: ["http", "https", "mailto"],
     allowProtocolRelative: false,

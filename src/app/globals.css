@@ -5583,6 +5583,46 @@ textarea {
   color: var(--muted);
 }
 
+.portal-editor__surface ul,
+.portal-rich-text ul,
+.editorial-detail__body--rich ul {
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+
+.portal-editor__surface ol,
+.portal-rich-text ol,
+.editorial-detail__body--rich ol {
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+
+.portal-editor__surface li + li,
+.portal-rich-text li + li,
+.editorial-detail__body--rich li + li {
+  margin-top: 0.3em;
+}
+
+.portal-editor__surface #footnotes,
+.portal-rich-text #footnotes,
+.editorial-detail__body--rich #footnotes {
+  font-size: 0.9em;
+}
+
+.portal-editor__surface sup a,
+.portal-rich-text sup a,
+.editorial-detail__body--rich sup a {
+  font-size: 0.8em;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.portal-editor__surface sup a:hover,
+.portal-rich-text sup a:hover,
+.editorial-detail__body--rich sup a:hover {
+  text-decoration: underline;
+}
+
 .portal-editor__surface a,
 .portal-rich-text a {
   color: #12607a;
@@ -6058,11 +6098,6 @@ textarea {
 .portal-rich-text blockquote {
   padding-left: 1rem;
   border-left: 3px solid var(--brass);
-}
-
-.portal-rich-text ul,
-.portal-rich-text ol {
-  padding-left: 1.5rem;
 }
 
 .portal-manuscript h3:not(:first-child) {

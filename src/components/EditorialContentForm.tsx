@@ -147,7 +147,12 @@ function EditorialRichTextEditor({
 
   return (
     <div className="portal-editor editorial-rich-text">
-      <RichTextToolbar editorRef={editorRef} labels={portalLabels} onFormat={formatText} />
+      <RichTextToolbar
+        editorRef={editorRef}
+        labels={portalLabels}
+        onFormat={formatText}
+        onContentChange={updateValue}
+      />
       <div
         ref={editorRef}
         id={id}

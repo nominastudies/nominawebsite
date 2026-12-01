@@ -365,7 +365,7 @@ export function SubmissionForm({ labels, locale, initialSubmission }: Props) {
           {labels.manuscript}<span className="portal-required" aria-hidden="true"> *</span>
         </label>
         <div className="portal-editor">
-          <RichTextToolbar editorRef={editorRef} labels={labels} onFormat={formatText} />
+          <RichTextToolbar editorRef={editorRef} labels={labels} onFormat={formatText} onContentChange={updateBody} />
           <div
             ref={editorRef}
             id="submission-body"

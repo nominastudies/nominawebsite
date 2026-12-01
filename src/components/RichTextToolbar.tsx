@@ -7,6 +7,7 @@ type Props = {
   editorRef: RefObject<HTMLDivElement | null>;
   labels: Dictionary["portal"];
   onFormat: (command: string, value?: string) => void;
+  onContentChange: () => void;
 };
 
 function AlignIcon({ alignment }: { alignment: "left" | "center" | "right" | "justify" }) {
@@ -26,8 +27,8 @@ function AlignIcon({ alignment }: { alignment: "left" | "center" | "right" | "ju
   );
 }
 
-export function RichTextToolbar({ editorRef, labels, onFormat }: Props) {
-  const [linkError, setLinkError] = useState("");
+export function RichTextToolbar({ editorRef, labels, onFormat, onContentChange }: Props) {
+  const [toolbarError, setToolbarError] = useState("");
 
   function button(label: string, content: ReactNode, command: string, value?: string) {
     return (
@@ -37,7 +38,7 @@ export function RichTextToolbar({ editorRef, labels, onFormat }: Props) {
         title={label}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
-          setLinkError("");
+          setToolbarError("");
           onFormat(command, value);
         }}
       >
@@ -47,10 +48,11 @@ export function RichTextToolbar({ editorRef, labels, onFormat }: Props) {
   }
 
   function insertLink() {
+    setToolbarError("");
     const selection = window.getSelection();
     const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
     if (!editorRef.current || !range || range.collapsed || !editorRef.current.contains(range.commonAncestorContainer)) {
-      setLinkError(labels.selectTextForLink);
+      setToolbarError(labels.selectTextForLink);
       return;
     }
 
@@ -66,11 +68,83 @@ export function RichTextToolbar({ editorRef, labels, onFormat }: Props) {
           : `https://${trimmedUrl}`;
       const url = new URL(candidateUrl);
       if (!["http:", "https:", "mailto:"].includes(url.protocol)) throw new Error("Unsupported link protocol");
-      setLinkError("");
+      setToolbarError("");
       onFormat("createLink", url.href);
     } catch {
-      setLinkError(labels.invalidLink);
+      setToolbarError(labels.invalidLink);
     }
+  }
+
+  function insertFootnote() {
+    setToolbarError("");
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    if (!editor || !selection || !range || !editor.contains(range.commonAncestorContainer)) {
+      setToolbarError(labels.footnoteLocationError);
+      return;
+    }
+
+    const container = range.commonAncestorContainer;
+    const selectionElement = container.nodeType === Node.ELEMENT_NODE
+      ? container as Element
+      : container.parentElement;
+    if (selectionElement?.closest("#footnotes")) {
+      setToolbarError(labels.footnoteLocationError);
+      return;
+    }
+
+    const noteText = window.prompt(labels.footnotePrompt, "")?.trim();
+    if (!noteText) return;
+
+    if (!range.collapsed) range.collapse(false);
+
+    const usedNumbers = Array.from(editor.querySelectorAll<HTMLElement>("[id]"))
+      .map((element) => element.id.match(/^(?:fn|fn-ref)-(\d+)$/)?.[1])
+      .filter((value): value is string => Boolean(value))
+      .map(Number);
+    const number = Math.max(0, ...usedNumbers) + 1;
+    const noteId = `fn-${number}`;
+    const referenceId = `fn-ref-${number}`;
+
+    const reference = document.createElement("a");
+    reference.href = `#${noteId}`;
+    reference.id = referenceId;
+    reference.textContent = String(number);
+
+    const marker = document.createElement("sup");
+    marker.append(reference);
+    range.deleteContents();
+    range.insertNode(marker);
+    range.setStartAfter(marker);
+    range.collapse(true);
+    editor.focus();
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    let footnotes = editor.querySelector<HTMLOListElement>("ol#footnotes");
+    if (!footnotes) {
+      const separator = document.createElement("hr");
+      const heading = document.createElement("h3");
+      heading.textContent = labels.footnotesHeading;
+      footnotes = document.createElement("ol");
+      footnotes.id = "footnotes";
+      editor.append(separator, heading, footnotes);
+    }
+
+    const item = document.createElement("li");
+    item.id = noteId;
+    const paragraph = document.createElement("p");
+    paragraph.append(document.createTextNode(noteText), document.createTextNode(" "));
+    const backLink = document.createElement("a");
+    backLink.href = `#${referenceId}`;
+    backLink.textContent = "↩";
+    paragraph.append(backLink);
+    item.append(paragraph);
+    footnotes.append(item);
+
+    setToolbarError("");
+    onContentChange();
   }
 
   return (
@@ -85,6 +159,15 @@ export function RichTextToolbar({ editorRef, labels, onFormat }: Props) {
         {button(labels.strikeThrough, <s>S</s>, "strikeThrough")}
         {button(labels.superscript, <span>x<sup>2</sup></span>, "superscript")}
         {button(labels.subscript, <span>x<sub>2</sub></span>, "subscript")}
+        <button
+          type="button"
+          aria-label={labels.insertFootnote}
+          title={labels.insertFootnote}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={insertFootnote}
+        >
+          <span aria-hidden="true">Fn</span>
+        </button>
         <span className="portal-editor__separator" aria-hidden="true" />
         {button(labels.heading2, "H2", "formatBlock", "<h2>")}
         {button(labels.heading3, "H3", "formatBlock", "<h3>")}
@@ -112,7 +195,7 @@ export function RichTextToolbar({ editorRef, labels, onFormat }: Props) {
         {button(labels.removeLink, "×", "unlink")}
         {button(labels.clearFormatting, "Tx", "removeFormat")}
       </div>
-      {linkError ? <p className="portal-editor__error" role="alert">{linkError}</p> : null}
+      {toolbarError ? <p className="portal-editor__error" role="alert">{toolbarError}</p> : null}
     </>
   );
 }
