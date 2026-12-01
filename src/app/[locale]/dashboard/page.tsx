@@ -87,12 +87,12 @@ export default async function DashboardPage({ params }: { params: Params }) {
     return { item, imageUrl: data.signedUrl, imageError: false };
   }));
   const acceptedSubmissionIds = items.filter((item) => item.status === "accepted").map((item) => item.id);
-  const publishedBySubmission = new Map<string, { slug: string; type: SubmissionType }>();
+  const publishedBySubmission = new Map<string, { slug: string; type: SubmissionType; title: string }>();
   let publicationLinksError = false;
   if (acceptedSubmissionIds.length > 0) {
     const { data: linkedPublications, error: linkedPublicationsError } = await supabase
       .from("editorial_publications")
-      .select("source_submission_id,slug,type")
+      .select("source_submission_id,slug,type,content_title,title_en,title_id")
       .eq("status", "published")
       .in("source_submission_id", acceptedSubmissionIds);
     if (linkedPublicationsError) {
@@ -104,6 +104,8 @@ export default async function DashboardPage({ params }: { params: Params }) {
           publishedBySubmission.set(publication.source_submission_id, {
             slug: publication.slug,
             type: publication.type,
+            title: publication.content_title?.trim()
+              || (locale === "id" ? publication.title_id : publication.title_en),
           });
         }
       }
@@ -227,7 +229,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
                           }).format(new Date(item.updated_at))}
                         </time>
                       </div>
-                      <h3>{item.title}</h3>
+                      <h3>{publication?.title ?? item.title}</h3>
                       {imageError ? (
                         <p className="workspace__image-error" role="status">{dict.portal.imagePreviewError}</p>
                       ) : null}
