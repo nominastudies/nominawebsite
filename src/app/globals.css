@@ -2594,7 +2594,7 @@ textarea {
   position: absolute;
   z-index: 2;
   right: 1rem;
-  bottom: 0.25rem;
+  bottom: -0.25rem;
   left: 1rem;
   display: grid;
   grid-template-rows: auto 4rem;
