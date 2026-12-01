@@ -39,7 +39,8 @@ export function DashboardRealtimeRefresh({ userId, isAdmin }: Props) {
       {
         event: "*",
         schema: "public",
-        table: "editorial_publications",
+        table: "submission_publication_previews",
+        ...(isAdmin ? {} : { filter: `user_id=eq.${userId}` }),
       },
       refresh,
     );

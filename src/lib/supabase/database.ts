@@ -128,6 +128,20 @@ type EditorialRevision = {
   created_at: string;
 };
 
+type SubmissionPublicationPreview = {
+  source_submission_id: string;
+  user_id: string;
+  slug: string;
+  type: SubmissionType;
+  title_en: string;
+  title_id: string;
+  content_title: string | null;
+  cover_image_url: string | null;
+  status: EditorialStatus;
+  published_on: string;
+  updated_at: string;
+};
+
 type PublicationLike = {
   publication_id: string;
   voter_id: string;
@@ -181,6 +195,12 @@ export type Database = {
         Insert: Omit<EditorialRevision, "id" | "created_at"> &
           Partial<Pick<EditorialRevision, "id" | "created_at">>;
         Update: Partial<Omit<EditorialRevision, "id" | "created_at">>;
+        Relationships: [];
+      };
+      submission_publication_previews: {
+        Row: SubmissionPublicationPreview;
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       editorial_events: {

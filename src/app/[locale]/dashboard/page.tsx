@@ -14,6 +14,17 @@ type Params = Promise<{ locale: string }>;
 
 const statuses: SubmissionStatus[] = ["pending", "in_review", "accepted", "rejected"];
 
+function jakartaDate(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
 export default async function DashboardPage({ params }: { params: Params }) {
   const { locale: localeParam } = await params;
   if (!isLocale(localeParam)) notFound();
@@ -76,48 +87,63 @@ export default async function DashboardPage({ params }: { params: Params }) {
   }
 
   const items = submissions ?? [];
-  const recentSubmissions = await Promise.all(items.slice(0, 6).map(async (item) => {
-    if (!item.cover_image_path) return { item, imageUrl: "", imageError: false };
+  const publicationBySubmission = new Map<string, {
+    slug: string;
+    type: SubmissionType;
+    title: string;
+    coverImageUrl: string | null;
+    updatedAt: string;
+    isPublic: boolean;
+  }>();
+  let publicationLinksError = false;
+  if (items.length > 0) {
+    const { data: previews, error: previewsError } = await supabase
+      .from("submission_publication_previews")
+      .select("source_submission_id,slug,type,title_en,title_id,content_title,cover_image_url,status,published_on,updated_at");
+    if (previewsError) {
+      console.error("Could not load editorial previews for dashboard submissions.", previewsError);
+      publicationLinksError = true;
+    } else {
+      const today = jakartaDate(new Date());
+      for (const publication of previews ?? []) {
+        publicationBySubmission.set(publication.source_submission_id, {
+          slug: publication.slug,
+          type: publication.type,
+          title: publication.content_title?.trim()
+            || (locale === "id" ? publication.title_id : publication.title_en),
+          coverImageUrl: publication.cover_image_url,
+          updatedAt: publication.updated_at,
+          isPublic: publication.status === "published" && publication.published_on <= today,
+        });
+      }
+    }
+  }
+  const recentItems = items
+    .map((item) => {
+      const publication = publicationBySubmission.get(item.id);
+      const updatedAt = publication && Date.parse(publication.updatedAt) > Date.parse(item.updated_at)
+        ? publication.updatedAt
+        : item.updated_at;
+      return { item, publication, updatedAt };
+    })
+    .sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))
+    .slice(0, 6);
+  const recentSubmissions = await Promise.all(recentItems.map(async ({ item, publication, updatedAt }) => {
+    if (publication) {
+      return { item, publication, updatedAt, imageUrl: publication.coverImageUrl ?? "", imageError: false };
+    }
+    if (!item.cover_image_path) {
+      return { item, publication, updatedAt, imageUrl: "", imageError: false };
+    }
     const { data, error } = await supabase.storage
       .from("nomina-submission-images")
       .createSignedUrl(item.cover_image_path, 3600);
     if (error) {
       console.error(`Could not create a submission photo preview for ${item.id}.`, error);
-      return { item, imageUrl: "", imageError: true };
+      return { item, publication, updatedAt, imageUrl: "", imageError: true };
     }
-    return { item, imageUrl: data.signedUrl, imageError: false };
+    return { item, publication, updatedAt, imageUrl: data.signedUrl, imageError: false };
   }));
-  const acceptedSubmissionIds = items.filter((item) => item.status === "accepted").map((item) => item.id);
-  const publishedBySubmission = new Map<string, {
-    slug: string;
-    type: SubmissionType;
-    title: string;
-    coverImageUrl: string | null;
-  }>();
-  let publicationLinksError = false;
-  if (acceptedSubmissionIds.length > 0) {
-    const { data: linkedPublications, error: linkedPublicationsError } = await supabase
-      .from("editorial_publications")
-      .select("source_submission_id,slug,type,content_title,title_en,title_id,cover_image_url")
-      .eq("status", "published")
-      .in("source_submission_id", acceptedSubmissionIds);
-    if (linkedPublicationsError) {
-      console.error("Could not load published links for accepted submissions.", linkedPublicationsError);
-      publicationLinksError = true;
-    } else {
-      for (const publication of linkedPublications ?? []) {
-        if (publication.source_submission_id) {
-          publishedBySubmission.set(publication.source_submission_id, {
-            slug: publication.slug,
-            type: publication.type,
-            title: publication.content_title?.trim()
-              || (locale === "id" ? publication.title_id : publication.title_en),
-            coverImageUrl: publication.cover_image_url,
-          });
-        }
-      }
-    }
-  }
   const counts = items.reduce<Record<SubmissionStatus, number>>((summary, item) => {
     summary[item.status] += 1;
     return summary;
@@ -215,31 +241,29 @@ export default async function DashboardPage({ params }: { params: Params }) {
             </div>
           ) : (
             <ol className="workspace__list">
-              {recentSubmissions.map(({ item, imageUrl, imageError }) => {
-                const publication = publishedBySubmission.get(item.id);
-                const displayedImageUrl = publication ? publication.coverImageUrl ?? "" : imageUrl;
+              {recentSubmissions.map(({ item, publication, updatedAt, imageUrl, imageError }) => {
                 const canEdit = !isAdmin && (item.status === "pending" || item.status === "rejected");
                 const reviewHref = isAdmin ? `/${locale}/admin/submissions/${item.id}` : undefined;
                 return (
                   <li className="workspace__item" key={item.id}>
                     <div className="workspace__item-image">
-                      {displayedImageUrl ? (
-                        <img src={displayedImageUrl} alt="" loading="lazy" />
+                      {imageUrl ? (
+                        <img src={imageUrl} alt="" loading="lazy" />
                       ) : (
                         <span>{dict.portal.noCoverImage}</span>
                       )}
                     </div>
                     <div className="workspace__item-content">
                       <div className="workspace__item-meta">
-                        <span className="workspace__type">{dict.portal[item.type]}</span>
+                        <span className="workspace__type">{dict.portal[publication?.type ?? item.type]}</span>
                         <span className={`workspace__status workspace__status--${item.status}`}>
                           {dict.portal[item.status]}
                         </span>
-                        <time dateTime={item.updated_at}>
+                        <time dateTime={updatedAt}>
                           {new Intl.DateTimeFormat(dateLocale, {
                             dateStyle: "medium",
                             timeStyle: "short",
-                          }).format(new Date(item.updated_at))}
+                          }).format(new Date(updatedAt))}
                         </time>
                       </div>
                       <h3>{publication?.title ?? item.title}</h3>
@@ -252,14 +276,14 @@ export default async function DashboardPage({ params }: { params: Params }) {
                         </p>
                       ) : null}
                     </div>
-                    {publication || canEdit || reviewHref ? (
+                    {publication?.isPublic || canEdit || reviewHref ? (
                       <div className="workspace__item-actions">
                         {reviewHref ? (
                           <Link className="workspace__item-action" href={reviewHref}>
                             {labels.reviewSubmission}
                           </Link>
                         ) : null}
-                        {publication ? (
+                        {publication?.isPublic ? (
                           <Link
                             className="workspace__item-action workspace__item-action--secondary"
                             href={`/${locale}/publications/${publicationTypeInfo(publication.type).slug}/${publication.slug}`}
