@@ -88,12 +88,17 @@ export default async function DashboardPage({ params }: { params: Params }) {
     return { item, imageUrl: data.signedUrl, imageError: false };
   }));
   const acceptedSubmissionIds = items.filter((item) => item.status === "accepted").map((item) => item.id);
-  const publishedBySubmission = new Map<string, { slug: string; type: SubmissionType; title: string }>();
+  const publishedBySubmission = new Map<string, {
+    slug: string;
+    type: SubmissionType;
+    title: string;
+    coverImageUrl: string | null;
+  }>();
   let publicationLinksError = false;
   if (acceptedSubmissionIds.length > 0) {
     const { data: linkedPublications, error: linkedPublicationsError } = await supabase
       .from("editorial_publications")
-      .select("source_submission_id,slug,type,content_title,title_en,title_id")
+      .select("source_submission_id,slug,type,content_title,title_en,title_id,cover_image_url")
       .eq("status", "published")
       .in("source_submission_id", acceptedSubmissionIds);
     if (linkedPublicationsError) {
@@ -107,6 +112,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
             type: publication.type,
             title: publication.content_title?.trim()
               || (locale === "id" ? publication.title_id : publication.title_en),
+            coverImageUrl: publication.cover_image_url,
           });
         }
       }
@@ -211,13 +217,14 @@ export default async function DashboardPage({ params }: { params: Params }) {
             <ol className="workspace__list">
               {recentSubmissions.map(({ item, imageUrl, imageError }) => {
                 const publication = publishedBySubmission.get(item.id);
+                const displayedImageUrl = publication ? publication.coverImageUrl ?? "" : imageUrl;
                 const canEdit = !isAdmin && (item.status === "pending" || item.status === "rejected");
                 const reviewHref = isAdmin ? `/${locale}/admin/submissions/${item.id}` : undefined;
                 return (
                   <li className="workspace__item" key={item.id}>
                     <div className="workspace__item-image">
-                      {imageUrl ? (
-                        <img src={imageUrl} alt="" loading="lazy" />
+                      {displayedImageUrl ? (
+                        <img src={displayedImageUrl} alt="" loading="lazy" />
                       ) : (
                         <span>{dict.portal.noCoverImage}</span>
                       )}
@@ -236,7 +243,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
                         </time>
                       </div>
                       <h3>{publication?.title ?? item.title}</h3>
-                      {imageError ? (
+                      {imageError && !publication ? (
                         <p className="workspace__image-error" role="status">{dict.portal.imagePreviewError}</p>
                       ) : null}
                       {item.admin_notes ? (
