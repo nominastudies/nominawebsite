@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowIcon } from "./Icons";
+import { Photo } from "./Photo";
 
 type Props = {
   id: string;
@@ -10,7 +11,7 @@ type Props = {
   label: string;
   previousLabel: string;
   nextLabel: string;
-  profiles: { name: string; title: string }[];
+  profiles: { name: string; title: string; photo?: string }[];
 };
 
 const profileSlots = Array.from({ length: 4 }, (_, index) => index);
@@ -106,14 +107,23 @@ export function AboutProfilesCarousel({
               <li className="about-profile__slot about-profile__slot--filled" key={profile.name}>
                 <article className="about-profile-card">
                   <div className="about-profile-card__portrait">
-                    <svg
-                      className="about-profile-card__portrait-icon"
-                      viewBox="0 0 64 64"
-                      aria-hidden="true"
-                    >
-                      <circle cx="32" cy="19" r="11" />
-                      <path d="M9 57v-2c0-12.15 9.85-22 22-22h2c12.15 0 22 9.85 22 22v2H9Z" />
-                    </svg>
+                    {profile.photo ? (
+                      <Photo
+                        className="about-profile-card__portrait-photo"
+                        src={profile.photo}
+                        alt=""
+                        position="center"
+                      />
+                    ) : (
+                      <svg
+                        className="about-profile-card__portrait-icon"
+                        viewBox="0 0 64 64"
+                        aria-hidden="true"
+                      >
+                        <circle cx="32" cy="19" r="11" />
+                        <path d="M9 57v-2c0-12.15 9.85-22 22-22h2c12.15 0 22 9.85 22 22v2H9Z" />
+                      </svg>
+                    )}
                     <div className="about-profile-card__caption">
                       <h3 className="about-profile-card__name">{profile.name}</h3>
                       <p className="about-profile-card__role">{profile.title}</p>

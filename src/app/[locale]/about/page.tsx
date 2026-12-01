@@ -26,13 +26,15 @@ export default async function AboutPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
   const a = dict.about;
-  const directorProfiles = directors.map(({ name, role }) => ({
+  const directorProfiles = directors.map(({ name, role, photo }) => ({
     name,
     title: role[locale],
+    photo,
   }));
-  const staffProfiles = staff.map(({ name, role }) => ({
+  const staffProfiles = staff.map(({ name, role, photo }) => ({
     name,
     title: role[locale],
+    photo,
   }));
 
   return (

@@ -30,10 +30,11 @@ export const staff: TeamProfile[] = [
     },
   },
   {
-    name: "Zakwan",
+    name: "Muhammad Habib Zakwan",
     role: {
       en: "Researcher",
       id: "Peneliti",
     },
+    photo: "/images/muhammad-habib-zakwan.jpg",
   },
 ];
