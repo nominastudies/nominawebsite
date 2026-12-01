@@ -7574,6 +7574,10 @@ textarea {
     border-top: 1px solid var(--line);
   }
 
+  .editorial-detail--publication .editorial-detail__footer {
+    border-top: 0;
+  }
+
   .editorial-detail__bio {
     max-width: 38rem;
     color: var(--muted);
@@ -8460,6 +8464,7 @@ textarea {
   gap: 1.5rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .admin-review__title {
