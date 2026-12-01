@@ -7,6 +7,7 @@ import { getEditorialLabels } from "@/i18n/editorial-content";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { WriterProfileForm } from "@/components/WriterProfileForm";
+import { DashboardRealtimeRefresh } from "@/components/DashboardRealtimeRefresh";
 import { publicationTypeInfo } from "@/content/publications";
 
 type Params = Promise<{ locale: string }>;
@@ -123,6 +124,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
   return (
     <section className="workspace">
       <div className="container workspace__container">
+        <DashboardRealtimeRefresh userId={user.id} isAdmin={isAdmin} />
         <header className="workspace__welcome">
           <div>
             <p className="label">{labels.overline}</p>
