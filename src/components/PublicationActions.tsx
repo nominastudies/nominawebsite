@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ListenToPublicationButton } from "./ListenToPublicationButton";
 import { ShareButton } from "./ShareButton";
@@ -45,6 +45,7 @@ export function EditorialContentActions({ entityType, slug, title, content, shar
   const [pending, setPending] = useState(false);
   const [likeStatus, setLikeStatus] = useState("");
   const [viewStatus, setViewStatus] = useState("");
+  const viewVisitRef = useRef<{ key: string; id: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -58,15 +59,20 @@ export function EditorialContentActions({ entityType, slug, title, content, shar
         }
 
         if (active) setVoterId(id);
+        const viewKey = `${entityType}:${slug}`;
+        if (viewVisitRef.current?.key !== viewKey) {
+          viewVisitRef.current = { key: viewKey, id: window.crypto.randomUUID() };
+        }
+        const viewVisitId = viewVisitRef.current.id;
         const client = createClient();
         const [likesResult, viewsResult] = entityType === "event"
           ? await Promise.all([
               client.rpc("get_event_like_state", { p_slug: slug, p_voter_id: id }),
-              client.rpc("register_event_view", { p_slug: slug, p_viewer_id: id }),
+              client.rpc("register_event_view", { p_slug: slug, p_viewer_id: viewVisitId }),
             ])
           : await Promise.all([
               client.rpc("get_publication_like_state", { p_slug: slug, p_voter_id: id }),
-              client.rpc("register_publication_view", { p_slug: slug, p_viewer_id: id }),
+              client.rpc("register_publication_view", { p_slug: slug, p_viewer_id: viewVisitId }),
             ]);
 
         if (active) {
