@@ -2601,6 +2601,10 @@ textarea {
   gap: 0;
 }
 
+.about-staff .about-profile-card__caption {
+  bottom: -0.75rem;
+}
+
 .about-profile-card__name {
   margin: 0;
   overflow: hidden;
