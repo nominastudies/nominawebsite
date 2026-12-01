@@ -92,7 +92,7 @@ export default async function EditorialContentAdminPage({ params }: { params: Pa
     <section className="portal-page portal-page--admin">
       <div className="container portal-container portal-container--wide editorial-admin__container">
         <div className="portal-topline">
-          <Link className="portal-back" href={`/${locale}/admin`}>{labels.back}</Link>
+          <Link className="portal-back" href={`/${locale}/admin/submissions`}>{labels.back}</Link>
           <Link className="portal-back" href={`/${locale}/dashboard`}>{dict.nav.dashboard}</Link>
         </div>
         <div className="portal-heading">

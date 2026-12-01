@@ -31,7 +31,7 @@ export async function saveSubmissionReview(id: string, status: SubmissionStatus,
     .update({ status, admin_notes: adminNotes.trim() || null })
     .eq("id", id);
   if (!error) {
-    revalidatePath(`/${locale}/admin`);
+    revalidatePath(`/${locale}/admin/submissions`);
     revalidatePath(`/${locale}/admin/submissions/${id}`);
     revalidatePath(`/${locale}/dashboard`);
     revalidatePath(`/${locale}/submit`);
@@ -54,7 +54,7 @@ export async function deleteSubmission(id: string, locale: Locale) {
 
   const { error } = await supabase.from("submissions").delete().eq("id", id);
   if (!error) {
-    revalidatePath(`/${locale}/admin`);
+    revalidatePath(`/${locale}/admin/submissions`);
     revalidatePath(`/${locale}/dashboard`);
     revalidatePath(`/${locale}/submit`);
   }

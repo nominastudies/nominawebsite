@@ -116,7 +116,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
   const dateLocale = locale === "id" ? "id-ID" : "en-GB";
   const labels = dict.workspace;
   const editorialLabels = getEditorialLabels(locale);
-  const actionHref = isAdmin ? `/${locale}/admin` : `/${locale}/submit`;
+  const actionHref = isAdmin ? `/${locale}/admin/submissions` : `/${locale}/submit`;
 
   return (
     <section className="workspace">

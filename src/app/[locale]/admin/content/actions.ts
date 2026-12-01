@@ -385,7 +385,7 @@ function refreshEditorialPaths(
   for (const targetLocale of locales) {
     revalidatePath(`/${targetLocale}`);
     revalidatePath(`/${targetLocale}/dashboard`);
-    revalidatePath(`/${targetLocale}/admin`);
+    revalidatePath(`/${targetLocale}/admin/submissions`);
     revalidatePath(`/${targetLocale}/${kind}`);
     revalidatePath(`/${targetLocale}/admin/content`);
     if (kind === "publications") {

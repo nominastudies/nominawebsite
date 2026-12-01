@@ -58,7 +58,7 @@ export function AdminSubmissionControls({
         setError(labels.deleteError);
         return;
       }
-      router.push(`/${locale}/admin`);
+      router.push(`/${locale}/admin/submissions`);
     } catch {
       setError(labels.deleteError);
     } finally {

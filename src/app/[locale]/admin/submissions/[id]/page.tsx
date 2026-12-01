@@ -190,7 +190,7 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
     <section className="portal-page portal-page--admin">
       <div className="container portal-container portal-container--wide admin-review__container">
         <div className="portal-topline">
-          <Link className="portal-back" href={`/${locale}/admin`}>{dict.portal.backToSubmissions}</Link>
+          <Link className="portal-back" href={`/${locale}/admin/submissions`}>{dict.portal.backToSubmissions}</Link>
         </div>
 
         <header className="admin-review__header">
