@@ -239,38 +239,6 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
               />
             </section>
 
-            {hasRevisionHistory ? (
-              <section className="admin-review__panel" aria-labelledby="admin-review-revisions">
-                <h2 id="admin-review-revisions">{dict.portal.revisionHistory}</h2>
-                {revisionHistoryError ? (
-                  <p className="portal-message portal-message--error" role="alert">{dict.portal.revisionLoadError}</p>
-                ) : (
-                  <ol className="admin-review__revisions">
-                    {revisions.map((revision) => {
-                      const entityLabel = revision.entity_type === "submission"
-                        ? dict.portal.revisionSubmission
-                        : dict.portal.revisionPublication;
-                      const actionLabel = revision.action === "created"
-                        ? dict.portal.revisionCreated
-                        : revision.action === "deleted"
-                          ? dict.portal.revisionDeleted
-                          : dict.portal.revisionUpdated;
-                      return (
-                        <li key={revision.id} className="admin-review__revision">
-                          <div className="admin-review__revision-meta">
-                            <strong>{entityLabel} · {actionLabel} · #{revision.revision_number}</strong>
-                            <time dateTime={revision.created_at}>{formatDateTime(revision.created_at)}</time>
-                          </div>
-                          {revision.changed_fields.length ? (
-                            <p>{revision.changed_fields.map((field) => field.replaceAll("_", " ")).join(", ")}</p>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-              </section>
-            ) : null}
           </main>
 
           <aside className="admin-review__sidebar">
@@ -319,6 +287,38 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
                 locale={locale}
               />
             </section>
+            {hasRevisionHistory ? (
+              <section className="admin-review__panel admin-review__revisions-panel" aria-labelledby="admin-review-revisions">
+                <h2 id="admin-review-revisions">{dict.portal.revisionHistory}</h2>
+                {revisionHistoryError ? (
+                  <p className="portal-message portal-message--error" role="alert">{dict.portal.revisionLoadError}</p>
+                ) : (
+                  <ol className="admin-review__revisions">
+                    {revisions.map((revision) => {
+                      const entityLabel = revision.entity_type === "submission"
+                        ? dict.portal.revisionSubmission
+                        : dict.portal.revisionPublication;
+                      const actionLabel = revision.action === "created"
+                        ? dict.portal.revisionCreated
+                        : revision.action === "deleted"
+                          ? dict.portal.revisionDeleted
+                          : dict.portal.revisionUpdated;
+                      return (
+                        <li key={revision.id} className="admin-review__revision">
+                          <div className="admin-review__revision-meta">
+                            <strong>{entityLabel} · {actionLabel} · #{revision.revision_number}</strong>
+                            <time dateTime={revision.created_at}>{formatDateTime(revision.created_at)}</time>
+                          </div>
+                          {revision.changed_fields.length ? (
+                            <p>{revision.changed_fields.map((field) => field.replaceAll("_", " ")).join(", ")}</p>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </section>
+            ) : null}
           </aside>
         </div>
       </div>

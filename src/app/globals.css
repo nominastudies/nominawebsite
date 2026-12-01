@@ -8794,6 +8794,10 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
+
+  .admin-review__revisions-panel {
+    grid-column: 2;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -8808,6 +8812,10 @@ textarea {
 
   .admin-review__sidebar {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-review__revisions-panel {
+    grid-column: 1;
   }
 
 }
