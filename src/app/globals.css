@@ -8616,13 +8616,19 @@ textarea {
 .admin-review__revisions {
   display: grid;
   gap: 0.75rem;
+  max-height: 16.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
-  padding: 0;
+  padding: 0 0.25rem 0 0;
   list-style: none;
+  scrollbar-gutter: stable;
 }
 
 .admin-review__revision {
   min-width: 0;
+  height: 3.5rem;
+  overflow: hidden;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -8659,8 +8665,20 @@ textarea {
 
 .admin-review__revision > p {
   margin: 0.35rem 0 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  text-overflow: ellipsis;
   text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.admin-review__feedback > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .admin-review__abstract {

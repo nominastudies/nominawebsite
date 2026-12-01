@@ -293,7 +293,7 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
                 {revisionHistoryError ? (
                   <p className="portal-message portal-message--error" role="alert">{dict.portal.revisionLoadError}</p>
                 ) : (
-                  <ol className="admin-review__revisions">
+                  <ol className="admin-review__revisions" tabIndex={0} aria-label={dict.portal.revisionHistory}>
                     {revisions.map((revision) => {
                       const entityLabel = revision.entity_type === "submission"
                         ? dict.portal.revisionSubmission
@@ -317,6 +317,12 @@ export default async function AdminSubmissionReviewPage({ params }: { params: Pa
                     })}
                   </ol>
                 )}
+              </section>
+            ) : null}
+            {submission.admin_notes ? (
+              <section className="admin-review__panel admin-review__feedback" aria-labelledby="admin-review-feedback">
+                <h2 id="admin-review-feedback">{dict.portal.authorFeedback}</h2>
+                <p>{submission.admin_notes}</p>
               </section>
             ) : null}
           </aside>
