@@ -235,6 +235,12 @@ function publicationFields(formData: FormData, publishNow = false) {
   if (sourceSubmissionId && !/^[0-9a-f-]{36}$/i.test(sourceSubmissionId)) {
     errors.push("source_submission_id");
   }
+  const sourceCoverSelection = formData.get("use_submission_cover");
+  if (sourceCoverSelection !== "true" && sourceCoverSelection !== "false") {
+    errors.push("use_submission_cover");
+  }
+  const useSubmissionCover = sourceCoverSelection === "true";
+  if (useSubmissionCover && !sourceSubmissionId) errors.push("use_submission_cover");
   const mappedErrors = singleLanguage
     ? errors.map((key) => ({
       title_en: "content_title",
@@ -252,6 +258,7 @@ function publicationFields(formData: FormData, publishNow = false) {
 
   return {
     errors: [...new Set(mappedErrors)],
+    useSubmissionCover,
     record: {
       ...common,
       type: fields.type as SubmissionType,
@@ -416,7 +423,7 @@ export async function saveEditorialPublication(
   formData: FormData,
 ): Promise<EditorialActionState> {
   const publishNow = formData.get("editorial_intent") === "publish";
-  const { errors, record } = publicationFields(formData, publishNow);
+  const { errors, record, useSubmissionCover } = publicationFields(formData, publishNow);
   const identifier = rowId(formData);
   const locale = submittedLocale(formData);
   if (identifier.invalid) errors.push("id");
@@ -474,7 +481,13 @@ export async function saveEditorialPublication(
     sourceCoverPath = sourceSubmission.cover_image_path;
   }
 
-  if (record.status === "published" && record.source_submission_id && sourceCoverPath) {
+  if (
+    record.status === "published" &&
+    record.source_submission_id &&
+    sourceCoverPath &&
+    useSubmissionCover &&
+    !record.cover_image_url
+  ) {
     const coverUrl = await copySubmissionCover(admin.supabase, record.source_submission_id, sourceCoverPath);
     if (!coverUrl) return { status: "image_failure" };
     record.cover_image_url = coverUrl;

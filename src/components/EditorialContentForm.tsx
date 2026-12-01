@@ -67,6 +67,13 @@ const timezoneLabels: Record<(typeof timezoneOptions)[number], string> = {
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 const maxImageSize = 5 * 1024 * 1024;
 const eventCoverBucket = "nomina-event-covers";
+const publicationCoverBucket = "nomina-publication-covers";
+const imageExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
 const initialEditorialActionState = { status: "idle" as const };
 
 function sourceSubmissionSlug(submission: SourceSubmission) {
@@ -198,6 +205,7 @@ export function EditorialContentForm({
   const [slug, setSlug] = useState(publication?.slug ?? event?.slug ?? (sourceSubmission ? sourceSubmissionSlug(sourceSubmission) : ""));
   const [slugEdited, setSlugEdited] = useState(isEditing || Boolean(sourceSubmission));
   const [coverImageUrl, setCoverImageUrl] = useState(publication?.cover_image_url ?? event?.cover_image_url ?? "");
+  const [useSourceCover, setUseSourceCover] = useState(Boolean(sourceCoverImageUrl && !publication?.cover_image_url));
   const [coverUploadId, setCoverUploadId] = useState("");
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [coverUploadError, setCoverUploadError] = useState("");
@@ -211,6 +219,7 @@ export function EditorialContentForm({
   const contentBody = publication?.content_body ?? sourceSubmission?.body ?? (
     locale === "id" ? publication?.body_id : publication?.body_en
   ) ?? "";
+  const previewCoverImageUrl = coverImageUrl || (useSourceCover ? sourceCoverImageUrl : "");
   const invalid = (name: string) => invalidFields.includes(name);
   const updateSlug = (value: string) => {
     if (!slugEdited) setSlug(slugify(value));
@@ -272,6 +281,64 @@ export function EditorialContentForm({
       setCoverImageUrl(publicUrl.publicUrl);
     } catch (error) {
       console.error("Unexpected error while uploading the event cover image.", error);
+      setCoverUploadError(labels.imageUploadError);
+    } finally {
+      setIsUploadingCover(false);
+    }
+  };
+  const uploadPublicationCover = async (file?: File) => {
+    if (!file) return;
+    setCoverUploadError("");
+    if (!allowedImageTypes.has(file.type) || file.size > maxImageSize) {
+      setCoverUploadError(labels.imageInvalid);
+      return;
+    }
+
+    setIsUploadingCover(true);
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) {
+        console.error("Could not verify the user before uploading a publication cover.", userError);
+        setCoverUploadError(labels.imageAuthRequired);
+        return;
+      }
+      if (!user) {
+        setCoverUploadError(labels.imageAuthRequired);
+        return;
+      }
+
+      const extension = imageExtensions[file.type];
+      const filePath = `editorial/${user.id}/${crypto.randomUUID()}.${extension}`;
+      const { data, error: uploadError } = await supabase.storage
+        .from(publicationCoverBucket)
+        .upload(filePath, file, {
+          cacheControl: "31536000",
+          contentType: file.type,
+          upsert: false,
+        });
+      if (uploadError) {
+        console.error("Could not upload the publication cover image.", uploadError);
+        const message = uploadError.message.toLowerCase();
+        if (uploadError.statusCode === "404" || message.includes("bucket")) {
+          setCoverUploadError(labels.publicationImageStorageSetup);
+        } else if (
+          uploadError.statusCode === "403" ||
+          message.includes("row-level security") ||
+          message.includes("not authorized")
+        ) {
+          setCoverUploadError(labels.publicationImagePermissionError);
+        } else {
+          setCoverUploadError(labels.imageUploadError);
+        }
+        return;
+      }
+
+      const { data: publicUrl } = supabase.storage.from(publicationCoverBucket).getPublicUrl(data.path);
+      setCoverImageUrl(publicUrl.publicUrl);
+      setUseSourceCover(false);
+    } catch (error) {
+      console.error("Unexpected error while uploading the publication cover image.", error);
       setCoverUploadError(labels.imageUploadError);
     } finally {
       setIsUploadingCover(false);
@@ -354,7 +421,7 @@ export function EditorialContentForm({
   };
 
   return (
-    <form className={`editorial-form${isPublication ? "" : " editorial-form--event"}`} action={formAction} noValidate>
+    <form className={`editorial-form${isPublication ? " editorial-form--publication" : " editorial-form--event"}`} action={formAction} noValidate>
       <input type="hidden" name="locale" value={locale} />
       {publication || event ? <input type="hidden" name="id" value={(publication ?? event)!.id} /> : null}
       {isPublication ? (
@@ -477,21 +544,61 @@ export function EditorialContentForm({
                 id="cover_image_url"
                 name="cover_image_url"
                 type="url"
-                defaultValue={publication?.cover_image_url ?? ""}
+                value={coverImageUrl}
                 maxLength={2048}
                 aria-invalid={invalid("cover_image_url")}
+                onChange={(change) => {
+                  setCoverImageUrl(change.target.value);
+                  setUseSourceCover(false);
+                }}
               />
-              {sourceCoverImageUrl || publication?.cover_image_url ? (
+              <input type="hidden" name="use_submission_cover" value={useSourceCover ? "true" : "false"} />
+              <label className="editorial-upload__label" htmlFor="publication_cover_file">{labels.uploadCoverImage}</label>
+              <input
+                id="publication_cover_file"
+                className="editorial-upload__input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                disabled={isUploadingCover}
+                onChange={(change) => void uploadPublicationCover(change.target.files?.[0])}
+              />
+              <small>{labels.imageUploadHint}</small>
+              {isUploadingCover ? <small role="status">{labels.imageUploading}</small> : null}
+              {coverUploadError ? <p className="editorial-upload__error" role="alert">{coverUploadError}</p> : null}
+              {previewCoverImageUrl ? (
                 <div className="editorial-form__source-cover">
                   <Image
-                    src={sourceCoverImageUrl || publication?.cover_image_url || ""}
-                    alt={sourceCoverImageUrl ? labels.submissionPhoto : labels.coverImage}
+                    src={previewCoverImageUrl}
+                    alt={useSourceCover ? labels.submissionPhoto : labels.coverImage}
                     width={720}
                     height={450}
                     unoptimized
                   />
-                  <span>{sourceCoverImageUrl ? labels.submissionPhoto : labels.coverImage}</span>
+                  <span>{useSourceCover ? labels.submissionPhoto : labels.coverImage}</span>
                 </div>
+              ) : null}
+              {previewCoverImageUrl ? (
+                <button
+                  className="portal-button"
+                  type="button"
+                  disabled={isUploadingCover}
+                  onClick={() => {
+                    setCoverImageUrl("");
+                    setUseSourceCover(false);
+                  }}
+                >
+                  {labels.removeCoverImage}
+                </button>
+              ) : null}
+              {!previewCoverImageUrl && sourceCoverImageUrl ? (
+                <button
+                  className="portal-button"
+                  type="button"
+                  disabled={isUploadingCover}
+                  onClick={() => setUseSourceCover(true)}
+                >
+                  {labels.useSubmissionPhoto}
+                </button>
               ) : null}
               {sourceImageUnavailable ? (
                 <p className="editorial-upload__error" role="status">{labels.sourceImageUnavailable}</p>

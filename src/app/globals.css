@@ -7331,13 +7331,15 @@ textarea {
     font-size: 0.75rem;
   }
 
-  .editorial-form--event .editorial-upload__input {
+  .editorial-form--event .editorial-upload__input,
+  .editorial-form--publication .editorial-upload__input {
     padding: 0.45rem;
     border-style: dashed;
     font-size: 0.82rem;
   }
 
-  .editorial-form--event .editorial-upload__input::file-selector-button {
+  .editorial-form--event .editorial-upload__input::file-selector-button,
+  .editorial-form--publication .editorial-upload__input::file-selector-button {
     margin-right: 0.7rem;
     padding: 0.45rem 0.7rem;
     border: 1px solid var(--line);
