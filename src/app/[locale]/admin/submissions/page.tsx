@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { AdminSubmissionControls } from "@/components/AdminSubmissionControls";
 import { SignOutButton } from "@/components/SignOutButton";
 import { isLocale } from "@/i18n/config";
-import { getEditorialLabels } from "@/i18n/editorial-content";
 import { getDictionary } from "@/i18n/dictionaries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +17,6 @@ export default async function AdminSubmissionsPage({ params }: { params: Params 
   if (!isLocale(localeParam)) notFound();
   const locale = localeParam;
   const dict = getDictionary(locale);
-  const editorialLabels = getEditorialLabels(locale);
 
   if (!isSupabaseConfigured()) {
     return (
@@ -102,11 +100,6 @@ export default async function AdminSubmissionsPage({ params }: { params: Params 
           <p className="label">{dict.nav.publications}</p>
           <h1 className="h2">{dict.portal.adminTitle}</h1>
           <p>{dict.portal.adminLead}</p>
-        </div>
-        <div className="editorial-admin__actions editorial-admin__actions--submissions">
-          <Link className="portal-button" href={`/${locale}/admin/content`}>{editorialLabels.heading}</Link>
-          <Link className="portal-button portal-button--secondary" href={`/${locale}/admin/content/publications/new`}>{editorialLabels.newPublication}</Link>
-          <Link className="portal-button portal-button--secondary" href={`/${locale}/admin/content/events/new`}>{editorialLabels.newEvent}</Link>
         </div>
         {!loadError ? (
           <div className="portal-submission-stats" aria-label={dict.portal.adminTitle}>

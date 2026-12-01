@@ -387,7 +387,6 @@ function refreshEditorialPaths(
     revalidatePath(`/${targetLocale}/dashboard`);
     revalidatePath(`/${targetLocale}/admin/submissions`);
     revalidatePath(`/${targetLocale}/${kind}`);
-    revalidatePath(`/${targetLocale}/admin/content`);
     if (kind === "publications") {
       const categorySlug = publicationTypeInfo(category as SubmissionType).slug;
       revalidatePath(`/${targetLocale}/publications/${categorySlug}`);
