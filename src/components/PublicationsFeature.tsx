@@ -10,10 +10,10 @@ type Props = {
   locale: Locale;
 };
 
-/** Publication listing cards with the same overlay content as the home carousel. */
+/** Publication rows using the same responsive grid layout as event listings. */
 export function PublicationsFeature({ items, locale }: Props) {
   return (
-    <div className="publication-listing-grid">
+    <ul className="listing-row-list publication-list">
       {items.map((publication) => {
         const type = publicationTypeInfo(publication.type);
         const photo = themePhoto[publication.theme];
@@ -30,52 +30,48 @@ export function PublicationsFeature({ items, locale }: Props) {
           .toUpperCase();
 
         return (
-          <article
-            className="publication-card publication-listing-card"
-            key={publication.id}
-          >
-            <div className="publication-card__media">
+          <li className="listing-row" key={publication.id}>
+            <Link className="listing-row__image-link" href={href} aria-label={title}>
               <Photo
-                className="publication-card__photo"
+                className="listing-row__photo publication-list__photo"
                 src={publication.image ?? photoUrl(photo, 720)}
                 alt=""
                 position={publication.image ? undefined : photo.position}
               />
-              <Link className="publication-card__image-link" href={href} aria-label={title}>
-                <span className="sr-only">{title}</span>
-              </Link>
-              <div className="publication-card__overlay">
-                <p className="publication-card__meta">
-                  <span className="publication-card__type">{type.singular[locale]}</span>
-                  <time dateTime={publication.date}>{formatDate(publication.date, locale)}</time>
-                </p>
-                <div className="publication-card__content">
-                  <h2 className="publication-card__title">
-                    <Link href={href}>{title}</Link>
-                  </h2>
-                  {publication.author ? (
-                    <div className="publication-card__author">
-                      <div className="publication-card__author-photo" aria-hidden="true">
-                        {publication.authorPhoto ? (
-                          <Photo src={publication.authorPhoto} alt="" />
-                        ) : (
-                          <span>{authorInitials || "N"}</span>
-                        )}
-                      </div>
-                      <div>
-                        <p className="publication-card__author-name">{publication.author}</p>
-                        {publication.authorTitle ? (
-                          <p className="publication-card__author-title">{publication.authorTitle}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
+              <span className="sr-only">{title}</span>
+            </Link>
+            <div className="listing-row__body">
+              <p className="publication-list__meta">
+                <Link href={`/${locale}/publications/${type.slug}`}>{type.singular[locale]}</Link>
+                <time dateTime={publication.date}>{formatDate(publication.date, locale)}</time>
+              </p>
+              <h3 className="publication-list__title">
+                <Link href={href}>{title}</Link>
+              </h3>
+              {publication.excerpt ? (
+                <p className="publication-list__excerpt">{publication.excerpt[locale]}</p>
+              ) : null}
+              {publication.author ? (
+                <div className="publication-list__author">
+                  <div className="publication-list__author-photo" aria-hidden="true">
+                    {publication.authorPhoto ? (
+                      <Photo src={publication.authorPhoto} alt="" />
+                    ) : (
+                      <span>{authorInitials || "N"}</span>
+                    )}
+                  </div>
+                  <div>
+                    <p className="publication-list__author-name">{publication.author}</p>
+                    {publication.authorTitle ? (
+                      <p className="publication-list__author-title">{publication.authorTitle}</p>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </div>
-          </article>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

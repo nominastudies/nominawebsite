@@ -3577,32 +3577,6 @@ textarea {
   padding-top: clamp(3rem, 5vw, 5rem);
 }
 
-.section--publication-listing > .container {
-  max-width: none;
-}
-
-.publication-listing-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(0.75rem, 1.25vw, 1.125rem);
-}
-
-.publication-listing-card {
-  min-width: 0;
-}
-
-@media (max-width: 48rem) {
-  .publication-listing-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 40rem) {
-  .publication-listing-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .tabs ul {
   display: flex;
   gap: 0.5rem;
@@ -3698,12 +3672,15 @@ textarea {
   }
 }
 
-/* Events */
-.event-list {
+/* Editorial listing rows */
+.listing-row-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border-bottom: 1px solid var(--line);
 }
 
-.event {
+.listing-row {
   display: grid;
   grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
   gap: 1rem var(--gutter);
@@ -3716,26 +3693,26 @@ textarea {
   grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) minmax(0, 16rem);
 }
 
-.event__image-link {
+.listing-row__image-link {
   display: block;
   min-width: 0;
   overflow: hidden;
   background: #e9edef;
 }
 
-.event__image-link:focus-visible {
+.listing-row__image-link:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 3px;
 }
 
-.event__photo {
+.listing-row__photo {
   width: 100%;
   aspect-ratio: 1080 / 1350;
   overflow: hidden;
   background: #e9edef;
 }
 
-.event__photo img {
+.listing-row__photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -3750,8 +3727,100 @@ textarea {
   filter: brightness(0.7);
 }
 
-.event__image-link:hover .event__photo img {
+.listing-row__image-link:hover .listing-row__photo img {
   transform: scale(1.025);
+}
+
+.publication-list__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.publication-list__meta a {
+  color: var(--brass);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.publication-list__meta a:hover {
+  text-decoration: underline;
+}
+
+.publication-list__title {
+  margin-top: 0.25rem;
+  font-size: var(--fs-subheading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.publication-list__title a {
+  text-decoration: none;
+}
+
+.publication-list__title a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-underline-offset: 0.18em;
+}
+
+.publication-list__excerpt {
+  max-width: none;
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.publication-list__author {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.publication-list__author-photo {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #f2f3f4;
+  color: var(--navy);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.publication-list__author-photo .photo,
+.publication-list__author-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.publication-list__author-photo img {
+  object-fit: cover;
+}
+
+.publication-list__author-name {
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.publication-list__author-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
 }
 
 .event-carousel__controls {
@@ -4557,18 +4626,18 @@ textarea {
 }
 
 @media (max-width: 52rem) {
-  .event,
+  .listing-row,
   .event--has-action {
     grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
   }
 
-  .event__image-link {
+  .listing-row__image-link {
     grid-column: 1;
     grid-row: 1;
     width: 100%;
   }
 
-  .event__body {
+  .listing-row__body {
     grid-column: 2;
     grid-row: 1;
   }
@@ -4580,25 +4649,25 @@ textarea {
 }
 
 @media (max-width: 40rem) {
-  .event,
+  .listing-row,
   .event--has-action {
     grid-template-columns: 8.5rem minmax(0, 1fr);
     gap: 0.75rem var(--gutter);
   }
 
-  .event__image-link {
+  .listing-row__image-link {
     grid-column: 1;
     grid-row: 1;
     width: 100%;
     align-self: stretch;
   }
 
-  .event__photo {
+  .listing-row__photo {
     height: 100%;
     aspect-ratio: auto;
   }
 
-  .event__body {
+  .listing-row__body {
     grid-column: 2;
     grid-row: 1;
   }
@@ -4639,7 +4708,8 @@ textarea {
     grid-row: 2;
   }
 
-  .event__summary {
+  .event__summary,
+  .publication-list__excerpt {
     display: none;
   }
 }

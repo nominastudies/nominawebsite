@@ -17,7 +17,7 @@ type Props = {
 /** Event rows with titles and summaries beside their image. */
 export function EventRows({ items, locale, labels, past = false }: Props) {
   return (
-    <ul className={`event-list${past ? " event-list--past" : ""}`}>
+    <ul className={`listing-row-list event-list${past ? " event-list--past" : ""}`}>
       {items.map((e) => {
         const theme = getThemeByNumber(e.theme);
         const type = eventTypeInfo(e.type);
@@ -27,16 +27,16 @@ export function EventRows({ items, locale, labels, past = false }: Props) {
         const actionHref = past && e.slug ? e.recordingUrl : e.href;
         const hasSideAction = e.status === "cancelled" || Boolean(actionHref);
         return (
-          <li key={e.id} id={e.id} className={`event${hasSideAction ? " event--has-action" : ""}`}>
-            <Link className="event__image-link" href={detailHref} aria-label={e.title[locale]}>
+          <li key={e.id} id={e.id} className={`listing-row event${hasSideAction ? " event--has-action" : ""}`}>
+            <Link className="listing-row__image-link event__image-link" href={detailHref} aria-label={e.title[locale]}>
               <Photo
-                className="event__photo"
+                className="listing-row__photo event__photo"
                 src={image}
                 alt=""
                 position={e.image ? undefined : photo.position}
               />
             </Link>
-            <div className="event__body">
+            <div className="listing-row__body event__body">
               <p className="event__type">
                 <Link href={`/${locale}/events/${type.slug}`}>{type.singular[locale]}</Link>
               </p>
