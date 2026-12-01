@@ -2,10 +2,25 @@ import type { TeamProfile } from "@/content/team";
 
 export const staff: TeamProfile[] = [
   {
-    name: "Khoirul",
+    name: "Muhamad Khoirul",
     role: {
-      en: "Program Manager on Discussion",
+      en: "Discussion Program Manager",
       id: "Manajer Program Diskusi",
+    },
+  },
+  {
+    name: "Muhamad H. Zakwan",
+    role: {
+      en: "Discussion Content & Research Officer",
+      id: "Staf Konten & Riset Diskusi",
+    },
+    photo: "/images/muhammad-habib-zakwan.jpg",
+  },
+  {
+    name: "Qoyyumil",
+    role: {
+      en: "Discussion Event & Outreach Coordinator",
+      id: "Koordinator Acara & Penjangkauan Diskusi",
     },
   },
   {
@@ -28,13 +43,5 @@ export const staff: TeamProfile[] = [
       en: "Researcher",
       id: "Peneliti",
     },
-  },
-  {
-    name: "Muhammad Habib Zakwan",
-    role: {
-      en: "Researcher",
-      id: "Peneliti",
-    },
-    photo: "/images/muhammad-habib-zakwan.jpg",
   },
 ];

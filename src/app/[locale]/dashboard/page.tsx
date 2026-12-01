@@ -27,7 +27,7 @@ export default async function DashboardPage({ params }: { params: Params }) {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role,email,full_name,professional_title,affiliation,contact_email,bio,phone,avatar_path")
+    .select("role,email,full_name,address,birth_place,birth_date,gender,professional_title,affiliation,contact_email,bio,phone,avatar_path")
     .eq("id", user.id)
     .single();
   if (profileError || !profile) {
@@ -151,6 +151,10 @@ export default async function DashboardPage({ params }: { params: Params }) {
         <WriterProfileForm
           profile={{
             full_name: profile.full_name,
+            address: profile.address,
+            birth_place: profile.birth_place,
+            birth_date: profile.birth_date,
+            gender: profile.gender,
             professional_title: profile.professional_title,
             affiliation: profile.affiliation,
             contact_email: profile.contact_email,

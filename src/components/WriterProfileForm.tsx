@@ -3,12 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { Database } from "@/lib/supabase/database";
+import type { Database, WriterGender } from "@/lib/supabase/database";
 import { createClient } from "@/lib/supabase/client";
 
 type WriterProfile = Pick<
   Database["public"]["Tables"]["profiles"]["Row"],
-  "full_name" | "professional_title" | "affiliation" | "contact_email" | "bio" | "phone" | "avatar_path"
+  | "full_name"
+  | "address"
+  | "birth_place"
+  | "birth_date"
+  | "gender"
+  | "professional_title"
+  | "affiliation"
+  | "contact_email"
+  | "bio"
+  | "phone"
+  | "avatar_path"
 >;
 
 type Props = {
@@ -28,6 +38,7 @@ const imageExtensions: Record<string, string> = {
 };
 const maxImageSize = 5 * 1024 * 1024;
 const profileImageBucket = "nomina-user-profiles";
+const genderOptions: WriterGender[] = ["female", "male", "other", "prefer_not_to_say"];
 
 export function WriterProfileForm({ profile, email, avatarUrl, avatarError, labels }: Props) {
   const router = useRouter();
@@ -200,6 +211,28 @@ export function WriterProfileForm({ profile, email, avatarUrl, avatarError, labe
     setError("");
     setPhotoError("");
     setSuccess("");
+
+    const formData = new FormData(form);
+    const fullName = String(formData.get("full_name") ?? "").trim();
+    const contactEmail = String(formData.get("contact_email") ?? "").trim();
+    const address = String(formData.get("address") ?? "").trim();
+    const birthPlace = String(formData.get("birth_place") ?? "").trim();
+    const birthDate = String(formData.get("birth_date") ?? "");
+    const genderValue = String(formData.get("gender") ?? "");
+    const gender = genderOptions.find((option) => option === genderValue);
+    if (
+      !fullName
+      || !contactEmail
+      || !address
+      || !birthPlace
+      || !birthDate
+      || !gender
+      || birthDate > new Date().toISOString().slice(0, 10)
+    ) {
+      setError(labels.profileRequiredError);
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -215,12 +248,15 @@ export function WriterProfileForm({ profile, email, avatarUrl, avatarError, labe
         return;
       }
 
-      const formData = new FormData(form);
       const nextProfile: WriterProfile = {
-        full_name: String(formData.get("full_name") ?? "").trim(),
+        full_name: fullName,
+        address,
+        birth_place: birthPlace,
+        birth_date: birthDate,
+        gender,
         professional_title: String(formData.get("professional_title") ?? "").trim() || null,
         affiliation: String(formData.get("affiliation") ?? "").trim() || null,
-        contact_email: String(formData.get("contact_email") ?? "").trim(),
+        contact_email: contactEmail,
         bio: String(formData.get("bio") ?? "").trim() || null,
         phone: String(formData.get("phone") ?? "").trim() || null,
         avatar_path: avatarPath || null,
@@ -322,11 +358,12 @@ export function WriterProfileForm({ profile, email, avatarUrl, avatarError, labe
             </div>
 
             <div className="workspace-profile__fields">
+              <p className="portal-form__required-note">{labels.requiredFieldsHint}</p>
               <section className="workspace-profile__group" aria-labelledby="writer-profile-details">
                 <h3 id="writer-profile-details">{labels.profileDetails}</h3>
                 <div className="workspace-profile__field-grid">
                   <label className="portal-field">
-                    <span>{labels.fullName}</span>
+                    <span>{labels.fullName} <span className="portal-required" aria-hidden="true">*</span></span>
                     <input
                       name="full_name"
                       type="text"
@@ -362,11 +399,64 @@ export function WriterProfileForm({ profile, email, avatarUrl, avatarError, labe
                 </div>
               </section>
 
+              <section className="workspace-profile__group" aria-labelledby="writer-profile-personal">
+                <h3 id="writer-profile-personal">{labels.personalDetails}</h3>
+                <div className="workspace-profile__field-grid">
+                  <label className="portal-field workspace-profile__field-wide">
+                    <span>{labels.address} <span className="portal-required" aria-hidden="true">*</span></span>
+                    <textarea
+                      name="address"
+                      defaultValue={savedProfile.address ?? ""}
+                      maxLength={500}
+                      rows={3}
+                      autoComplete="street-address"
+                      required
+                    />
+                    <small>{labels.addressHint}</small>
+                  </label>
+
+                  <label className="portal-field">
+                    <span>{labels.birthPlace} <span className="portal-required" aria-hidden="true">*</span></span>
+                    <input
+                      name="birth_place"
+                      type="text"
+                      defaultValue={savedProfile.birth_place ?? ""}
+                      maxLength={120}
+                      required
+                    />
+                    <small>{labels.birthPlaceHint}</small>
+                  </label>
+
+                  <label className="portal-field">
+                    <span>{labels.birthDate} <span className="portal-required" aria-hidden="true">*</span></span>
+                    <input
+                      name="birth_date"
+                      type="date"
+                      defaultValue={savedProfile.birth_date ?? ""}
+                      max={new Date().toISOString().slice(0, 10)}
+                      required
+                    />
+                    <small>{labels.birthDateHint}</small>
+                  </label>
+
+                  <label className="portal-field">
+                    <span>{labels.gender} <span className="portal-required" aria-hidden="true">*</span></span>
+                    <select name="gender" defaultValue={savedProfile.gender ?? ""} required>
+                      <option value="" disabled>{labels.selectGender}</option>
+                      <option value="female">{labels.genderFemale}</option>
+                      <option value="male">{labels.genderMale}</option>
+                      <option value="other">{labels.genderOther}</option>
+                      <option value="prefer_not_to_say">{labels.genderPreferNotToSay}</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
+
               <section className="workspace-profile__group" aria-labelledby="writer-profile-contact">
                 <h3 id="writer-profile-contact">{labels.contactDetails}</h3>
                 <div className="workspace-profile__field-grid">
                   <label className="portal-field">
-                    <span>{labels.email}</span>
+                    <span>{labels.email} <span className="portal-required" aria-hidden="true">*</span></span>
                     <input
                       name="contact_email"
                       type="email"

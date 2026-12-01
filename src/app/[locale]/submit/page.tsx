@@ -41,6 +41,25 @@ export default async function SubmitPage({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login?next=${encodeURIComponent(`/${locale}/submit`)}`);
+  const { data: writerProfile, error: writerProfileError } = await supabase
+    .from("profiles")
+    .select("full_name,contact_email,address,birth_place,birth_date,gender")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (writerProfileError) {
+    console.error("Could not check the current user's writer profile before submission.", writerProfileError);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const hasCompleteWriterProfile = Boolean(
+    writerProfile
+    && writerProfile.full_name?.trim()
+    && writerProfile.contact_email?.trim()
+    && writerProfile.address?.trim()
+    && writerProfile.birth_place?.trim()
+    && writerProfile.birth_date
+    && writerProfile.birth_date <= today
+    && writerProfile.gender,
+  );
   const { data: submissions, error: submissionsError } = await supabase
     .from("submissions")
     .select("id,title,type,status,admin_notes,cover_image_path,created_at,updated_at")
@@ -104,7 +123,16 @@ export default async function SubmitPage({
         </div>
         <div className="portal-submit-layout">
           <div className="portal-card portal-submit-layout__form">
-            {loadError ? (
+            {writerProfileError ? (
+              <p className="portal-message portal-message--error">{dict.workspace.profileLoadError}</p>
+            ) : !hasCompleteWriterProfile ? (
+              <>
+                <p className="portal-message portal-message--error" role="alert">{dict.portal.profileRequired}</p>
+                <Link className="workspace__action" href={`/${locale}/dashboard#writer-profile-heading`}>
+                  {dict.portal.completeProfile}
+                </Link>
+              </>
+            ) : loadError ? (
               <p className="portal-message portal-message--error">{dict.portal.loadError}</p>
             ) : editLoadError ? (
               <p className="portal-message portal-message--error">{dict.portal.editLoadError}</p>

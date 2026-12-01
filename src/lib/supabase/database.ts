@@ -7,6 +7,7 @@ export type SubmissionType =
   | "working-paper"
   | "book-monograph";
 export type SubmissionStatus = "pending" | "in_review" | "accepted" | "rejected";
+export type WriterGender = "female" | "male" | "other" | "prefer_not_to_say";
 export type EditorialStatus = "draft" | "published" | "archived";
 export type EditorialEventStatus = EditorialStatus | "cancelled";
 export type EventFormat = "online" | "in-person" | "hybrid";
@@ -19,6 +20,10 @@ type Profile = {
   email: string;
   role: AppRole;
   full_name: string | null;
+  address: string | null;
+  birth_place: string | null;
+  birth_date: string | null;
+  gender: WriterGender | null;
   professional_title: string | null;
   affiliation: string | null;
   contact_email: string | null;
@@ -153,8 +158,8 @@ export type Database = {
       profiles: {
         Row: Profile;
         Insert: Pick<Profile, "id" | "email"> &
-          Partial<Pick<Profile, "role" | "full_name" | "professional_title" | "affiliation" | "contact_email" | "bio" | "phone" | "avatar_path">>;
-        Update: Partial<Pick<Profile, "email" | "role" | "full_name" | "professional_title" | "affiliation" | "contact_email" | "bio" | "phone" | "avatar_path">>;
+          Partial<Pick<Profile, "role" | "full_name" | "address" | "birth_place" | "birth_date" | "gender" | "professional_title" | "affiliation" | "contact_email" | "bio" | "phone" | "avatar_path">>;
+        Update: Partial<Pick<Profile, "email" | "role" | "full_name" | "address" | "birth_place" | "birth_date" | "gender" | "professional_title" | "affiliation" | "contact_email" | "bio" | "phone" | "avatar_path">>;
         Relationships: [];
       };
       submissions: {

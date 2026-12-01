@@ -2601,8 +2601,9 @@ textarea {
   gap: 0;
 }
 
+.about-researchers .about-profile-card__caption,
 .about-staff .about-profile-card__caption {
-  bottom: -1.25rem;
+  bottom: -1rem;
 }
 
 .about-profile-card__name {
